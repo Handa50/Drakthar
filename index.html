@@ -563,7 +563,7 @@ renderConversations();
 })();
 </script><script>
 // DRAKTHAR 15.0 — mensajería privada y grupos con PocketBase.
-(()=>{
+ (async()=>{
  const API='https://academia-drakthar-bg63m8.db.enzonic.com';
  const gate=document.getElementById('accountGate');
  const usernameEl=document.getElementById('accountUsername');
@@ -787,6 +787,7 @@ renderConversations();
  document.getElementById('friendSearch').addEventListener('keydown',e=>{if(e.key==='Enter')searchFriend();});
  async function activateAccount(record,token,name){
   authToken=token;authUser=record;activeStudentName=name;progressRecordId=null;
+  localStorage.setItem('draktharAuth',JSON.stringify({token,name}));
   window.draktharPushAuth = () => ({userId: authUser?.id, token: authToken});
   SAVE_KEY=localSaveKey(name);
   await ensurePublicProfile();
@@ -818,8 +819,9 @@ renderConversations();
   renderChatFriends();
   showMessage('Sesión iniciada. Tu progreso se sincroniza con tu cuenta.');
  }
- function logout(){
+ function logout(){  
   stopPresence();clearTimeout(saveTimer);clearInterval(notificationTimer);notificationRecords=[];renderNotifications();authToken='';window.profileAvatarUrl='';authUser=null;progressRecordId=null;
+  localStorage.removeItem('draktharAuth');
   document.getElementById('accountBadge')?.remove();
   document.body.classList.add('auth-locked');gate.style.display='flex';passwordEl.value='';showMessage('Has cerrado sesión.');
  }
@@ -1119,6 +1121,18 @@ if(unreadItems.length>0){
  document.getElementById('accountLogin').addEventListener('click',login);
  passwordEl.addEventListener('keydown',e=>{if(e.key==='Enter')login();});
  usernameEl.addEventListener('keydown',e=>{if(e.key==='Enter')passwordEl.focus();});
+ const savedAuth=localStorage.getItem('draktharAuth');
+ if(savedAuth){
+  try{
+   const saved=JSON.parse(savedAuth);
+   authToken=saved.token;
+   const auth=await api('/api/collections/usuarios/auth-refresh',{method:'POST'});
+   await activateAccount(auth.record,auth.token,saved.name);
+  }catch(e){
+   authToken='';
+   localStorage.removeItem('draktharAuth');
+  }
+ }
 })();
 </script>
 <script type="module">
