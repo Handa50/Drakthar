@@ -923,5 +923,32 @@ renderConversations();
   const messaging = getMessaging(app);
 
   console.log("Firebase conectado a Academia Drakthar");
+     from "https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging.js";
+
+  const messaging = getMessaging(app);
+
+  async function activarNotificaciones() {
+    try {
+      const permiso = await Notification.requestPermission();
+
+      if (permiso !== "granted") {
+        alert("No has permitido las notificaciones.");
+        return;
+      }
+
+      const token = await getToken(messaging, {
+        vapidKey: "BDPs85ekGJY8ehx7BFXX0lCdgscOtWm-uhhYIMq2QepEQR0tAQIHJkDpxna--6BnrrXYrQq32x31FVfBLQaRgxk",
+        serviceWorkerRegistration: await navigator.serviceWorker.register("/firebase-messaging-sw.js")
+      });
+
+      console.log("Token de Drakthar:", token);
+      alert("¡Notificaciones activadas correctamente!");
+    } catch (error) {
+      console.error("Error activando notificaciones:", error);
+      alert("No se pudieron activar las notificaciones.");
+    }
+  }
+
+  window.activarNotificaciones = activarNotificaciones;
 </script>
 </body></html>
