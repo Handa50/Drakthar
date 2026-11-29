@@ -871,7 +871,19 @@ renderConversations();
  function resetChatHistory(){chatPage=1;chatHasMore=false;chatLoadingOlder=false;chatBox.innerHTML='';}
  async function loadChat(older=false){if(activeChatType!=='private'||!activeChatUserId||!authUser)return;if(chatLoadingOlder)return;if(!older){resetChatHistory();chatBox.textContent='Cargando mensajes…';}else{chatLoadingOlder=true;}
   try{const filter=encodeURIComponent('(remitente = "'+authUser.id+'" && destinatario = "'+activeChatUserId+'") || (remitente = "'+activeChatUserId+'" && destinatario = "'+authUser.id+'")');const nextPage=older?chatPage+1:1;const result=await api('/api/collections/mensajes/records?filter='+filter+'&page='+nextPage+'&perPage='+CHAT_PAGE_SIZE+'&sort=-created&expand=responde_a');const items=(result.items||[]).reverse();if(!older)chatBox.innerHTML='';if(!items.length&&!older){chatBox.innerHTML='<div class="wa-empty-note">Todavía no hay mensajes. ¡Escribe el primero!</div>';}
-   if(older){const oldHeight=chatBox.scrollHeight,oldScrollTop=chatBox.scrollTop,fragment=[];for(const m of items){await addBubble(m.texto||'',m.remitente===authUser.id?'Tú':activeChatName,m.remitente===authUser.id,m.created,m.remitente,m.audio?API+'/api/files/mensajes_grupo/'+m.id+'/'+encodeURIComponent(m.audio):'',m.id,m.expand?.responde_a||null);const row=chatBox.lastChild;if(row){chatBox.removeChild(row);fragment.push(row);}}for(let i=fragment.length-1;i>=0;i--)chatBox.insertBefore(fragment[i],chatBox.firstChild);chatBox.scrollTop=oldScrollTop+(chatBox.scrollHeight-oldHeight);chatPage=nextPage;}
+   const unreadItems=items.filter(m=>m.remitente===activeChatUserId&&m.destinatario===authUser.id&&!m.leido);
+
+for(const m of unreadItems){
+ await api('/api/collections/mensajes/records/'+m.id,{
+  method:'PATCH',
+  body:JSON.stringify({leido:true})
+ });
+}
+
+if(unreadItems.length>0){
+ await renderChatFriends();
+}
+    if(older){const oldHeight=chatBox.scrollHeight,oldScrollTop=chatBox.scrollTop,fragment=[];for(const m of items){await addBubble(m.texto||'',m.remitente===authUser.id?'Tú':activeChatName,m.remitente===authUser.id,m.created,m.remitente,m.audio?API+'/api/files/mensajes_grupo/'+m.id+'/'+encodeURIComponent(m.audio):'',m.id,m.expand?.responde_a||null);const row=chatBox.lastChild;if(row){chatBox.removeChild(row);fragment.push(row);}}for(let i=fragment.length-1;i>=0;i--)chatBox.insertBefore(fragment[i],chatBox.firstChild);chatBox.scrollTop=oldScrollTop+(chatBox.scrollHeight-oldHeight);chatPage=nextPage;}
    else{for(const m of items)await addBubble(m.texto||'',m.remitente===authUser.id?'Tú':activeChatName,m.remitente===authUser.id,m.created,m.remitente,m.audio?API+'/api/files/mensajes/'+m.id+'/'+encodeURIComponent(m.audio):'',m.id,m.expand?.responde_a||null);chatPage=1;chatBox.scrollTop=chatBox.scrollHeight;}
    chatHasMore=nextPage<(result.totalPages||1);
   }catch(e){if(!older)chatBox.textContent='No se pudieron cargar los mensajes: '+e.message;else console.error('No se pudieron cargar los mensajes anteriores:',e);}finally{chatLoadingOlder=false;}}
