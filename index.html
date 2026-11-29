@@ -878,9 +878,84 @@ renderConversations();
   }catch(e){if(!older)chatBox.textContent='No se pudieron cargar los mensajes del grupo: '+e.message;else console.error('No se pudieron cargar los mensajes anteriores del grupo:',e);}finally{chatLoadingOlder=false;}}
  // Cargar automáticamente más historial al acercarse al principio del chat, sin botones.
  chatBox.addEventListener('scroll',()=>{if(chatBox.scrollTop<=35&&chatHasMore&&!chatLoadingOlder){if(activeChatType==='group')loadGroupChat(true);else if(activeChatType==='private')loadChat(true);}});
- async function sendChatMessage(){const input=document.getElementById('chatText'),status=document.getElementById('chatStatus'),value=input.value.trim();if(!value||!authUser)return;if(activeChatType==='private'&&activeChatUserId){if(await isBlockedByMe(activeChatUserId)){status.textContent='Has bloqueado a este usuario. Desbloquéalo para enviar mensajes.';return;}status.textContent='Enviando…';try{await api('/api/collections/mensajes/records',{method:'POST',body:JSON.stringify({remitente:authUser.id,destinatario:activeChatUserId,texto:value,leido:false,...(selectedReply?{responde_a:selectedReply.id}:{})})});input.value='';clearReply();playAcademySound('message');status.textContent='Mensaje enviado.';await loadChat();}catch(e){status.textContent='No se pudo enviar: '+e.message;}}
-  else if(activeChatType==='group'&&activeGroupId){status.textContent='Enviando…';try{await api('/api/collections/mensajes_grupo/records',{method:'POST',body:JSON.stringify({grupo:activeGroupId,remitente:authUser.id,texto:value,...(selectedReply?{responde_a:selectedReply.id}:{})})});input.value='';clearReply();playAcademySound('message');status.textContent='Mensaje enviado.';await loadGroupChat();}catch(e){status.textContent='No se pudo enviar: '+e.message+'. Comprueba que sigues dentro del grupo.';}}
+ async function sendChatMessage(){
+ const input=document.getElementById('chatText');
+ const status=document.getElementById('chatStatus');
+ const value=input.value.trim();
+
+ if(!value||!authUser)return;
+
+ if(activeChatType==='private'&&activeChatUserId){
+  if(await isBlockedByMe(activeChatUserId)){
+   status.textContent='Has bloqueado a este usuario.';
+   return;
+  }
+
+  status.textContent='Enviando…';
+
+  try{
+   const created=await api('/api/collections/mensajes/records',{
+    method:'POST',
+    body:JSON.stringify({
+     remitente:authUser.id,
+     destinatario:activeChatUserId,
+     texto:value,
+     leido:false,
+     ...(selectedReply?{responde_a:selectedReply.id}:{})
+    })
+   });
+
+   try{
+    await fetch('https://drakthar-notificaciones.hugo-m1510.workers.dev/notify',{
+     method:'POST',
+     headers:{
+      'Content-Type':'application/json',
+      'Authorization':authToken
+     },
+     body:JSON.stringify({
+      userId:authUser.id,
+      messageId:created.id
+     })
+    });
+   }catch(error){
+    console.warn('Aviso de notificación:',error);
+   }
+
+   input.value='';
+   clearReply();
+   playAcademySound('message');
+   status.textContent='Mensaje enviado.';
+   await loadChat();
+
+  }catch(e){
+   status.textContent='No se pudo enviar: '+e.message;
+  }
+
+ }else if(activeChatType==='group'&&activeGroupId){
+  status.textContent='Enviando…';
+
+  try{
+   await api('/api/collections/mensajes_grupo/records',{
+    method:'POST',
+    body:JSON.stringify({
+     grupo:activeGroupId,
+     remitente:authUser.id,
+     texto:value,
+     ...(selectedReply?{responde_a:selectedReply.id}:{})
+    })
+   });
+
+   input.value='';
+   clearReply();
+   playAcademySound('message');
+   status.textContent='Mensaje enviado.';
+   await loadGroupChat();
+
+  }catch(e){
+   status.textContent='No se pudo enviar: '+e.message;
+  }
  }
+}
  async function sendVoiceNote(blob){const status=document.getElementById('chatStatus');if(!authUser)return;let collection='',fields={};if(activeChatType==='private'&&activeChatUserId){if(await isBlockedByMe(activeChatUserId)){status.textContent='No puedes enviar audio porque has bloqueado a este usuario.';return;}collection='mensajes';fields={remitente:authUser.id,destinatario:activeChatUserId,texto:'Nota de voz',leido:false,...(selectedReply?{responde_a:selectedReply.id}:{})};}else if(activeChatType==='group'&&activeGroupId){collection='mensajes_grupo';fields={grupo:activeGroupId,remitente:authUser.id,texto:'Nota de voz',...(selectedReply?{responde_a:selectedReply.id}:{})};}else{status.textContent='Abre un chat antes de grabar.';return;}try{status.textContent='Enviando nota de voz…';const form=new FormData();for(const [k,v] of Object.entries(fields))form.append(k,String(v));const ext=blob.type.includes('mp4')?'m4a':'webm';form.append('audio',blob,'nota-de-voz.'+ext);await apiFile('/api/collections/'+collection+'/records',form);clearReply();playAcademySound('message');status.textContent='Nota de voz enviada.';if(collection==='mensajes')await loadChat();else await loadGroupChat();}catch(e){status.textContent='No se pudo enviar el audio: '+e.message;}}
  async function renderChatFriends(){const box=document.getElementById('chatFriends');if(!authUser||!authToken){box.textContent='Inicia sesión para ver tus chats.';return;}box.textContent='Cargando conversaciones…';try{const records=await friendRecords();const accepted=records.filter(r=>r.estado==='aceptada');const blocks=await myBlocks();const items=[];for(const r of accepted){const other=r.solicitante===authUser.id?r.destinatario:r.solicitante;if(blocks.some(x=>x.bloqueado===other))continue;const name=await profileName(other);items.push({type:'private',id:other,name,avatar:'👤',photo:await profileAvatar(other),preview:'Conversación privada'});}const groups=await api('/api/collections/grupos/records?perPage=200&sort=-created');for(const g of (groups.items||[])){const memberIds=Array.isArray(g.miembros)?g.miembros:[];if(g.creador!==authUser.id&&!memberIds.includes(authUser.id))continue;items.push({type:'group',id:g.id,name:g.nombre||'Grupo',avatar:g.avatar||'👥',preview:(Array.isArray(g.administradores)&&g.administradores.includes(authUser.id))?'👑 Administrador · Chat de grupo':'Chat de grupo',record:g});}chatItemsCache=items;drawChatList();}catch(e){box.textContent='Error al cargar chats: '+e.message;}}
  function drawChatList(){const box=document.getElementById('chatFriends'),term=(document.getElementById('chatSearch').value||'').toLowerCase();box.innerHTML='';const filtered=chatItemsCache.filter(x=>x.name.toLowerCase().includes(term));if(!filtered.length){box.innerHTML='<div class="wa-empty-note">No hay conversaciones todavía. Añade amigos o crea un grupo.</div>';return;}for(const item of filtered){const row=document.createElement('div');row.className='wa-chat-item';row.dataset.key=item.type+':'+item.id;const avatar=document.createElement('div');avatar.className='wa-chat-avatar';avatar.textContent=item.avatar;if(item.photo){const img=document.createElement('img');img.src=item.photo;img.alt='Foto de '+item.name;img.onerror=()=>{img.remove();avatar.textContent=item.avatar;};avatar.textContent='';avatar.append(img);}const meta=document.createElement('div');meta.className='wa-chat-meta';const name=document.createElement('strong');name.textContent=item.name;const preview=document.createElement('span');preview.textContent=item.preview;meta.append(name,preview);row.append(avatar,meta);row.addEventListener('click',()=>item.type==='private'?openChat(item.id,item.name):openGroupChat(item.record));box.append(row);}}
