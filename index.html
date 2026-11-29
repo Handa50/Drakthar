@@ -977,6 +977,7 @@ renderConversations();
  document.getElementById('chatText').addEventListener('blur',()=>setTyping(false));
  document.addEventListener('visibilitychange',()=>{if(authUser&&presenceRecordId)api('/api/collections/presencia/records/'+presenceRecordId,{method:'PATCH',body:JSON.stringify({en_linea:!document.hidden,ultima_vez:new Date().toISOString()})}).catch(()=>{});});
  setInterval(()=>{if(activeChatType){refreshTyping();if(activeChatType==='private')refreshPresenceForActiveChat();}},12000);
+ setInterval(()=>{if(!authUser||chatLoadingOlder)return;if(activeChatType==='private')loadChat();else if(activeChatType==='group')loadGroupChat();},5000);
  document.getElementById('cancelReply').addEventListener('click',clearReply);document.getElementById('chatSend').addEventListener('click',sendChatMessage);document.getElementById('chatRefresh').addEventListener('click',()=>activeChatType==='group'?loadGroupChat():loadChat());document.getElementById('chatText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChatMessage();}});document.getElementById('newGroupButton').addEventListener('click',createGroup);document.getElementById('chatSearch').addEventListener('input',drawChatList);
  const chatTile=document.querySelector('[data-target="mensajes"]');chatTile?.addEventListener('click',()=>renderChatFriends());
  const originalActivateAccount=activateAccount;
