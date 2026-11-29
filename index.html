@@ -783,6 +783,7 @@ renderConversations();
  document.getElementById('friendSearch').addEventListener('keydown',e=>{if(e.key==='Enter')searchFriend();});
  async function activateAccount(record,token,name){
   authToken=token;authUser=record;activeStudentName=name;progressRecordId=null;
+  window.draktharPushAuth = () => ({userId: authUser?.id, token: authToken});
   SAVE_KEY=localSaveKey(name);
   await ensurePublicProfile();
   try{const ownProfile=await profileFor(record.id);window.profileAvatarUrl=profilePhotoUrl(ownProfile);}catch{window.profileAvatarUrl='';}
@@ -1000,27 +1001,71 @@ renderConversations();
   console.log("Firebase conectado a Academia Drakthar");
 
   async function activarNotificaciones() {
-    try {
-      const permiso = await Notification.requestPermission();
+  try {
+    const cuenta = window.draktharPushAuth?.();
 
-      if (permiso !== "granted") {
-        alert("No has permitido las notificaciones.");
-        return;
-      }
-
-      const token = await getToken(messaging, {
-        vapidKey: "BDPs85ekGJY8ehx7BFXX0lCdgscOtWm-uhhYIMq2QepEQR0tAQIHJkDpxna--6BnrrXYrQq32x31FVfBLQaRgxk",
-        serviceWorkerRegistration: await navigator.serviceWorker.register("/Drakthar/firebase-messaging-sw.js", {scope: "/Drakthar/"})
-      });
-
-      console.log("Token de Drakthar:", token);
-      alert("¡Notificaciones activadas correctamente!");
-    } catch (error) {
-      console.error("Error activando notificaciones:", error);
-      alert("No se pudieron activar las notificaciones.");
+    if (!cuenta?.userId || !cuenta?.token) {
+      alert("Primero debes iniciar sesión en Academia Drakthar.");
+      return;
     }
-  }
 
+    const permiso = await Notification.requestPermission();
+
+    if (permiso !== "granted") {
+      alert("No has permitido las notificaciones.");
+      return;
+    }
+
+    const registro = await navigator.serviceWorker.register(
+      "/Drakthar/firebase-messaging-sw.js",
+      { scope: "/Drakthar/" }
+    );
+
+    let suscripcion = await registro.pushManager.getSubscription();
+
+    if (!suscripcion) {
+      const clave = "BHpI1ml5C0bqVtit-0nZXsCDg95FXbjNCNuDBu66FMA-Hq8uppGERkAJCnw-24_49GrbjaMZNNbJFzhuitry17o";
+
+      const padding = "=".repeat((4 - clave.length % 4) % 4);
+      const base64 = (clave + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const datos = atob(base64);
+
+      const claveBytes = Uint8Array.from(
+        [...datos].map(c => c.charCodeAt(0))
+      );
+
+      suscripcion = await registro.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: claveBytes
+      });
+    }
+
+    const respuesta = await fetch(
+      "https://drakthar-notificaciones.hugo-m1510.workers.dev/subscribe",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": cuenta.token
+        },
+        body: JSON.stringify({
+          userId: cuenta.userId,
+          subscription: suscripcion
+        })
+      }
+    );
+
+    if (!respuesta.ok) {
+      throw new Error("Error guardando la suscripción: " + respuesta.status);
+    }
+
+    alert("¡Notificaciones activadas correctamente!");
+
+  } catch (error) {
+    console.error("Error activando notificaciones:", error);
+    alert("No se pudieron activar las notificaciones: " + error.message);
+  }
+}
   window.activarNotificaciones = activarNotificaciones;
 </script>
 </body></html>
