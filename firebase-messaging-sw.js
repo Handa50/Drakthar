@@ -1,13 +1,35 @@
-importScripts('https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js');
+self.addEventListener('push', event => {
+  let data = {};
 
-firebase.initializeApp({
-  apiKey: "AIzaSyBvftruxqIx8vzVLJqVUfp0VCibtWMHTYg",
-  authDomain: "academia-drakthar.firebaseapp.com",
-  projectId: "academia-drakthar",
-  storageBucket: "academia-drakthar.firebasestorage.app",
-  messagingSenderId: "598529374547",
-  appId: "1:598529374547:web:b0cc0c812eec90c62449a6"
+  if (event.data) {
+    try {
+      data = event.data.json();
+    } catch {
+      data = {};
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(
+      data.title || 'Academia Drakthar',
+      {
+        body: data.body || 'Tienes un mensaje nuevo.',
+        icon: '/Drakthar/icono.png',
+        data: {
+          url: data.url || 'https://handa50.github.io/Drakthar/'
+        }
+      }
+    )
+  );
 });
 
-const messaging = firebase.messaging();
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+
+  const url = event.notification.data?.url ||
+    'https://handa50.github.io/Drakthar/';
+
+  event.waitUntil(
+    clients.openWindow(url)
+  );
+});
