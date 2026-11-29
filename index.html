@@ -935,7 +935,7 @@ renderConversations();
 
       const token = await getToken(messaging, {
         vapidKey: "BDPs85ekGJY8ehx7BFXX0lCdgscOtWm-uhhYIMq2QepEQR0tAQIHJkDpxna--6BnrrXYrQq32x31FVfBLQaRgxk",
-        serviceWorkerRegistration: await navigator.serviceWorker.register("/firebase-messaging-sw.js")
+        serviceWorkerRegistration: await navigator.serviceWorker.register("/Drakthar/firebase-messaging-sw.js", {scope: "/Drakthar/"})
       });
 
       console.log("Token de Drakthar:", token);
