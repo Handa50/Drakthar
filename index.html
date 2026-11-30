@@ -1454,4 +1454,36 @@ async function sendChatMessage(){
     <button id="rejectCall">Rechazar</button>
   </div>
 </div>
+<script>
+(() => {
+  const screen = document.getElementById('callScreen');
+  const title = document.getElementById('callTitle');
+  const status = document.getElementById('callStatus');
+
+  const voice = document.getElementById('voiceCallButton');
+  const video = document.getElementById('videoCallButton');
+  const reject = document.getElementById('rejectCall');
+
+  if (!screen || !voice || !video || !reject) {
+    console.error('No se encontraron los elementos de llamadas.');
+    return;
+  }
+
+  voice.addEventListener('click', () => {
+    title.textContent = '📞 Llamada de voz';
+    status.textContent = 'Preparando llamada...';
+    screen.style.display = 'flex';
+  });
+
+  video.addEventListener('click', () => {
+    title.textContent = '📹 Videollamada';
+    status.textContent = 'Preparando videollamada...';
+    screen.style.display = 'flex';
+  });
+
+  reject.addEventListener('click', () => {
+    screen.style.display = 'none';
+  });
+})();
+</script>
 </body></html>
