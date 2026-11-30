@@ -1409,4 +1409,49 @@ async function sendChatMessage(){
 }
   window.activarNotificaciones = activarNotificaciones;
 </script>
+<style>
+#callScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #101828;
+  color: white;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  font-family: Arial, sans-serif;
+}
+#callScreen video {
+  width: 85%;
+  max-width: 500px;
+  border-radius: 15px;
+  background: #000;
+}
+.call-actions {
+  display: flex;
+  gap: 15px;
+}
+.call-actions button {
+  padding: 14px 22px;
+  border: 0;
+  border-radius: 12px;
+  font-size: 17px;
+  cursor: pointer;
+}
+#acceptCall { background: #20c56b; color: white; }
+#rejectCall { background: #e53945; color: white; }
+</style>
+
+<div id="callScreen">
+  <h2 id="callTitle">Llamada de Drakthar</h2>
+  <p id="callStatus">Esperando...</p>
+  <video id="remoteVideo" autoplay playsinline></video>
+  <video id="localVideo" autoplay muted playsinline></video>
+  <div class="call-actions">
+    <button id="acceptCall">Aceptar</button>
+    <button id="rejectCall">Rechazar</button>
+  </div>
+</div>
 </body></html>
