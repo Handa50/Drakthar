@@ -679,6 +679,13 @@ renderConversations();
   if(!existing){await api('/api/collections/perfiles/records',{method:'POST',body:JSON.stringify({usuario:authUser.id,username:authUser.username||activeStudentName})});}
  }
  async function friendRecords(){
+  const r=await api('/api/collections/amistades/records?perPage=200&sort=-created');
+  return (r.items||[]).filter(x=>
+    x.solicitante&&
+    x.destinatario&&
+    (x.solicitante===authUser.id||x.destinatario===authUser.id)
+  );
+}
   const f=encodeURIComponent('(solicitante = "'+authUser.id+'" || destinatario = "'+authUser.id+'")');
   const r=await api('/api/collections/amistades/records?filter='+f+'&perPage=200&sort=-created');
   return r.items||[];
