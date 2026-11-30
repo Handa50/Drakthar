@@ -1469,24 +1469,79 @@ async function sendChatMessage(){
   const video = document.getElementById('videoCallButton');
   const reject = document.getElementById('rejectCall');
 
-  if (!screen || !voice || !video || !reject) {
-    console.error('No se encontraron los elementos de llamadas.');
-    return;
+  let currentCallId = null;
+
+  async function startCall(type) {
+    const bridge = window.DraktharCallBridge;
+
+    if (!bridge) {
+      status.textContent = 'Error: no se encuentra la conexión.';
+      screen.style.display = 'flex';
+      return;
+    }
+
+    const user = bridge.getUser();
+    const receiver = bridge.getChatUser();
+
+    if (!user || !receiver) {
+      status.textContent = 'No se encuentra el usuario destinatario.';
+      screen.style.display = 'flex';
+      return;
+    }
+
+    screen.style.display = 'flex';
+    title.textContent = type === 'voz'
+      ? '📞 Llamada de voz'
+      : '📹 Videollamada';
+
+    status.textContent = 'Creando llamada...';
+
+    try {
+      const created = await bridge.api(
+        '/api/collections/llamadas/records',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            tipo: type,
+            emisor: user.id,
+            receptor: receiver,
+            estado: 'llamando',
+            oferta: {},
+            respuesta: {},
+            candidatos_emisor: {},
+            candidatos_receptor: {}
+          })
+        }
+      );
+
+      currentCallId = created.id;
+      status.textContent = 'Llamada creada. Esperando conexión...';
+
+    } catch (error) {
+      console.error('Error creando llamada:', error);
+      status.textContent = 'No se pudo crear: ' + error.message;
+    }
   }
 
-  voice.addEventListener('click', () => {
-    title.textContent = '📞 Llamada de voz';
-    status.textContent = 'Preparando llamada...';
-    screen.style.display = 'flex';
-  });
+  voice.addEventListener('click', () => startCall('voz'));
+  video.addEventListener('click', () => startCall('video'));
 
-  video.addEventListener('click', () => {
-    title.textContent = '📹 Videollamada';
-    status.textContent = 'Preparando videollamada...';
-    screen.style.display = 'flex';
-  });
+  reject.addEventListener('click', async () => {
+    if (currentCallId) {
+      try {
+        await window.DraktharCallBridge.api(
+          '/api/collections/llamadas/records/' + currentCallId,
+          {
+            method: 'PATCH',
+            body: JSON.stringify({ estado: 'finalizada' })
+          }
+        );
+      } catch (error) {
+        console.error('Error finalizando llamada:', error);
+      }
+    }
 
-  reject.addEventListener('click', () => {
+    currentCallId = null;
     screen.style.display = 'none';
   });
 })();
