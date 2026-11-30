@@ -244,7 +244,11 @@ body.auth-locked #accountGate{display:flex}.account-card{width:min(440px,100%);p
    <div id="chatFriends" class="wa-chat-list">Cargando chats…</div>
   </aside>
   <div class="wa-conversation" id="chatArea"><div class="wa-empty" id="chatEmpty"><div>🐉</div><h3>Academia Drakthar</h3><p>Elige una conversación para empezar.</p></div>
-   <div id="chatActive" hidden><div class="wa-chat-head"><div class="wa-chat-avatar" id="chatAvatar">👤</div><div><strong id="chatTitle">Conversación</strong><div class="small" id="chatSubtitle">Mensajes privados</div></div><button type="button" id="chatRefresh" class="secondary">↻</button></div>
+   <div id="chatActive" hidden><div class="wa-chat-head"><div class="wa-chat-avatar" id="chatAvatar">👤</div><div><strong id="chatTitle">Conversación</strong><div class="small" id="chatSubtitle">Mensajes privados</div>
+<div class="call-buttons">
+ <button type="button" id="voiceCallButton" title="Llamada de voz">📞</button>
+ <button type="button" id="videoCallButton" title="Videollamada">📹</button>
+</div></div><button type="button" id="chatRefresh" class="secondary">↻</button></div>
     <div id="chatMessages" class="wa-messages" aria-live="polite"></div><div id="typingIndicator" class="typing-note" aria-live="polite"></div>
     <div id="replyBar" class="wa-reply-bar" hidden><div><strong id="replyBarTitle">Respondiendo</strong><span id="replyBarText"></span></div><button type="button" id="cancelReply" aria-label="Cancelar respuesta">×</button></div><div class="wa-compose"><textarea id="chatText" maxlength="1000" rows="1" placeholder="Escribe un mensaje…" aria-label="Tu mensaje"></textarea><button type="button" id="voiceRecord" title="Grabar nota de voz">🎙️</button><input type="file" id="chatImage" accept="image/*" hidden><button type="button" id="chatImageButton" title="Enviar foto">📷</button><button type="button" id="chatSend">Enviar</button></div><p id="chatStatus" class="small wa-status" aria-live="polite"></p>
    </div>
