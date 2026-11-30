@@ -911,7 +911,14 @@ renderConversations();
   img.style.display='block';
   img.style.marginTop='8px';
   img.onclick=()=>{
-   const viewer=document.createElement('div');
+   img.oncontextmenu=(e)=>{
+ e.preventDefault();
+ const a=document.createElement('a');
+ a.href=imageUrl;
+ a.download='foto-drakthar';
+ a.click();
+};
+    const viewer=document.createElement('div');
    viewer.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out;';
    const big=document.createElement('img');
    big.src=imageUrl;
