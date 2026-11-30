@@ -169,7 +169,16 @@ body.auth-locked #accountGate{display:flex}.account-card{width:min(440px,100%);p
 .friend-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#263747;border:1px solid var(--gold);font-size:1.35rem}.friend-avatar img{width:100%;height:100%;object-fit:cover;display:block}.friend-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.friend-row .friend-name{flex:1;min-width:100px}
 .presence-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#34d399;margin-right:6px}
 .presence-off{background:#87909c}.typing-note{color:#8de6b0;font-size:.86rem;min-height:1.3em;padding:4px 10px}
-.group-admin-tools{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.profile-upload{margin:12px 0}
+.group-admin-tools{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin:8px 0;
+}
+
+.group-admin-tools[hidden]{
+  display:none !important;
+}.profile-upload{margin:12px 0}
 
 /* DRAKTHAR: arreglo de altura y desplazamiento del chat en escritorio */
 @media (min-width:681px){
