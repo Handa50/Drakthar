@@ -780,7 +780,11 @@ renderConversations();
   button.disabled=true;
   try{
    const records=await friendRecords();
-   const exists=records.some(r=>r.estado==='aceptada'||(r.estado==='pendiente'&&((r.solicitante===authUser.id&&r.destinatario===targetId)||(r.solicitante===targetId&&r.destinatario===authUser.id))));
+   const exists=records.some(r=>
+  (r.solicitante===authUser.id&&r.destinatario===targetId ||
+   r.solicitante===targetId&&r.destinatario===authUser.id) &&
+  (r.estado==='pendiente'||r.estado==='aceptada')
+);
    if(exists){button.textContent='Ya existe una solicitud o amistad';return;}
    await api('/api/collections/amistades/records',{method:'POST',body:JSON.stringify({solicitante:authUser.id,destinatario:targetId,estado:'pendiente'})});
    button.textContent='Solicitud enviada';await renderFriends();
