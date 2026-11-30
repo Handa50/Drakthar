@@ -1452,13 +1452,13 @@ async function sendChatMessage(){
 <div id="callScreen">
   <h2 id="callTitle">Llamada de Drakthar</h2>
   <p id="callStatus">Esperando...</p>
-  <video id="remoteVideo" autoplay playsinline></video>
-  <video id="localVideo" autoplay muted playsinline></video>
+  <div id="jitsiContainer" style="width:95%; height:65vh; min-height:350px; display:none; border-radius:15px; overflow:hidden;"></div>
   <div class="call-actions">
     <button id="acceptCall">Aceptar</button>
     <button id="rejectCall">Rechazar</button>
   </div>
 </div>
+<script src="https://meet.jit.si/external_api.js"></script>
 <script>
 (() => {
   const screen = document.getElementById('callScreen');
@@ -1472,7 +1472,8 @@ async function sendChatMessage(){
 
   let currentCallId = null;
   let callDirection = null;
-
+  let currentCallType = 'video';
+ 
   async function startCall(type) {
     const bridge = window.DraktharCallBridge;
 
@@ -1514,6 +1515,7 @@ async function sendChatMessage(){
       );
 
       currentCallId = created.id;
+      joinJitsi(currentCallId, type);
       callDirection = 'saliente';
       status.textContent = 'Esperando a que respondan...';
 
@@ -1542,7 +1544,8 @@ async function sendChatMessage(){
       if (!result.items || result.items.length === 0) return;
 
       const call = result.items[0];
-
+      currentCallType = call.tipo;
+        
       currentCallId = call.id;
       callDirection = 'entrante';
 
@@ -1575,8 +1578,10 @@ async function sendChatMessage(){
         }
       );
 
-      status.textContent = 'Llamada aceptada. La conexión de audio y vídeo aún no está activada.';
+      status.textContent = 'Conectando con Jitsi...';
       accept.style.display = 'none';
+
+joinJitsi(currentCallId, currentCallType);
 
     } catch (error) {
       status.textContent = 'No se pudo aceptar: ' + error.message;
@@ -1608,6 +1613,33 @@ async function sendChatMessage(){
     accept.style.display = 'inline-block';
   });
 
+  let jitsiApi = null;
+
+function joinJitsi(callId, type) {
+  const container = document.getElementById('jitsiContainer');
+
+  if (!window.JitsiMeetExternalAPI) {
+    status.textContent = 'No se ha podido cargar Jitsi.';
+    return;
+  }
+
+  container.innerHTML = '';
+  container.style.display = 'block';
+
+  jitsiApi = new JitsiMeetExternalAPI('meet.jit.si', {
+    roomName: 'Drakthar-' + callId,
+    parentNode: container,
+    width: '100%',
+    height: '100%',
+    userInfo: {
+      displayName: 'Usuario Drakthar'
+    },
+    configOverwrite: {
+      startWithAudioMuted: false,
+      startWithVideoMuted: type === 'voz'
+    }
+  });
+}
   setInterval(checkIncomingCalls, 3000);
   checkIncomingCalls();
 })();
