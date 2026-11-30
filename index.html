@@ -1467,9 +1467,11 @@ async function sendChatMessage(){
 
   const voice = document.getElementById('voiceCallButton');
   const video = document.getElementById('videoCallButton');
+  const accept = document.getElementById('acceptCall');
   const reject = document.getElementById('rejectCall');
 
   let currentCallId = null;
+  let callDirection = null;
 
   async function startCall(type) {
     const bridge = window.DraktharCallBridge;
@@ -1484,17 +1486,14 @@ async function sendChatMessage(){
     const receiver = bridge.getChatUser();
 
     if (!user || !receiver) {
-      status.textContent = 'No se encuentra el usuario destinatario.';
+      status.textContent = 'No se encuentra el destinatario.';
       screen.style.display = 'flex';
       return;
     }
 
     screen.style.display = 'flex';
-    title.textContent = type === 'voz'
-      ? '📞 Llamada de voz'
-      : '📹 Videollamada';
-
-    status.textContent = 'Creando llamada...';
+    title.textContent = type === 'voz' ? '📞 Llamada de voz' : '📹 Videollamada';
+    status.textContent = 'Llamando...';
 
     try {
       const created = await bridge.api(
@@ -1515,35 +1514,102 @@ async function sendChatMessage(){
       );
 
       currentCallId = created.id;
-      status.textContent = 'Llamada creada. Esperando conexión...';
+      callDirection = 'saliente';
+      status.textContent = 'Esperando a que respondan...';
 
     } catch (error) {
-      console.error('Error creando llamada:', error);
-      status.textContent = 'No se pudo crear: ' + error.message;
+      status.textContent = 'No se pudo llamar: ' + error.message;
+    }
+  }
+
+  async function checkIncomingCalls() {
+    const bridge = window.DraktharCallBridge;
+
+    if (!bridge || currentCallId) return;
+
+    const user = bridge.getUser();
+    if (!user) return;
+
+    try {
+      const filter = encodeURIComponent(
+        `receptor="${user.id}" && estado="llamando"`
+      );
+
+      const result = await bridge.api(
+        '/api/collections/llamadas/records?filter=' + filter + '&sort=-created&perPage=1'
+      );
+
+      if (!result.items || result.items.length === 0) return;
+
+      const call = result.items[0];
+
+      currentCallId = call.id;
+      callDirection = 'entrante';
+
+      screen.style.display = 'flex';
+      title.textContent = call.tipo === 'voz'
+        ? '📞 Llamada de voz entrante'
+        : '📹 Videollamada entrante';
+
+      status.textContent = '¡Alguien te está llamando!';
+      accept.style.display = 'inline-block';
+      reject.style.display = 'inline-block';
+
+    } catch (error) {
+      console.error('Error buscando llamadas:', error);
     }
   }
 
   voice.addEventListener('click', () => startCall('voz'));
   video.addEventListener('click', () => startCall('video'));
 
+  accept.addEventListener('click', async () => {
+    if (!currentCallId || callDirection !== 'entrante') return;
+
+    try {
+      await window.DraktharCallBridge.api(
+        '/api/collections/llamadas/records/' + currentCallId,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ estado: 'aceptada' })
+        }
+      );
+
+      status.textContent = 'Llamada aceptada. La conexión de audio y vídeo aún no está activada.';
+      accept.style.display = 'none';
+
+    } catch (error) {
+      status.textContent = 'No se pudo aceptar: ' + error.message;
+    }
+  });
+
   reject.addEventListener('click', async () => {
     if (currentCallId) {
       try {
+        const newState = callDirection === 'entrante'
+          ? 'rechazada'
+          : 'finalizada';
+
         await window.DraktharCallBridge.api(
           '/api/collections/llamadas/records/' + currentCallId,
           {
             method: 'PATCH',
-            body: JSON.stringify({ estado: 'finalizada' })
+            body: JSON.stringify({ estado: newState })
           }
         );
       } catch (error) {
-        console.error('Error finalizando llamada:', error);
+        console.error('Error cerrando llamada:', error);
       }
     }
 
     currentCallId = null;
+    callDirection = null;
     screen.style.display = 'none';
+    accept.style.display = 'inline-block';
   });
+
+  setInterval(checkIncomingCalls, 3000);
+  checkIncomingCalls();
 })();
 </script>
 </body></html>
