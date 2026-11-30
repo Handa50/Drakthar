@@ -588,6 +588,11 @@ renderConversations();
   if(!response.ok){const detail=data?.data?Object.entries(data.data).map(([k,v])=>k+': '+(v.message||JSON.stringify(v))).join(' · '):'';const method=(options.method||'GET').toUpperCase();const raw=JSON.stringify(data);throw new Error('HTTP '+response.status+' en '+method+' '+path+' — '+(detail||data.message||'Error del servidor')+(raw&&raw!=='{}'?' | Respuesta: '+raw:''));}
   return data;
  };
+ window.DraktharCallBridge = {
+  getUser: () => authUser,
+  getChatUser: () => activeChatUserId,
+  api
+};
  let notificationTimer=null;
  let notificationRecords=[];
  const notificationPanel=document.getElementById('notificationPanel');
