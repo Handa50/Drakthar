@@ -686,10 +686,7 @@ renderConversations();
     (x.solicitante===authUser.id||x.destinatario===authUser.id)
   );
 }
-  const f=encodeURIComponent('(solicitante = "'+authUser.id+'" || destinatario = "'+authUser.id+'")');
-  const r=await api('/api/collections/amistades/records?filter='+f+'&perPage=200&sort=-created');
-  return r.items||[];
- }
+  
  function profilePhotoUrl(profile){if(!profile?.avatar||!profile?.id)return '';const file=Array.isArray(profile.avatar)?profile.avatar[0]:profile.avatar;return file?API+'/api/files/perfiles/'+profile.id+'/'+encodeURIComponent(file):'';}
  async function profileName(userId){const p=await profileFor(userId);return p?.username||'Alumno';}
  async function profileAvatar(userId){const p=await profileFor(userId);return profilePhotoUrl(p);}
