@@ -1685,20 +1685,36 @@ function joinJitsi(callId, type) {
   container.innerHTML = '';
   container.style.display = 'block';
 
+  const user = window.DraktharCallBridge.getUser();
+
   jitsiApi = new JitsiMeetExternalAPI('meet.jit.si', {
     roomName: 'Drakthar-' + callId,
     parentNode: container,
     width: '100%',
     height: '100%',
+
     userInfo: {
-  displayName: window.DraktharCallBridge.getUser()?.nombre || 'Usuario Drakthar'
-},
+      displayName: user?.nombre || 'Usuario Drakthar'
+    },
+
     configOverwrite: {
-  prejoinPageEnabled: false,
-  requireDisplayName: false,
-  startWithAudioMuted: false,
-  startWithVideoMuted: type === 'voz'
-}
+      prejoinPageEnabled: false,
+      requireDisplayName: false,
+      startWithAudioMuted: false,
+      startWithVideoMuted: type === 'voz'
+    },
+
+    interfaceConfigOverwrite: {
+      SHOW_JITSI_WATERMARK: false
+    }
+  });
+
+  jitsiApi.addListener('videoConferenceJoined', () => {
+    status.textContent = 'Conectado';
+  });
+
+  jitsiApi.addListener('readyToClose', () => {
+    jitsiApi = null;
   });
 }
   setInterval(checkIncomingCalls, 3000);
