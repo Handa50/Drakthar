@@ -482,41 +482,7 @@ window.printDiploma=function(id){const d=diplomaTiers.find(x=>x.id===id);if(!d||
 
 </style>
 </head><body class="auth-locked"><div class="paper"><div class="icon">${d.icon} 🐉</div><h1>ACADEMIA DRAKTHAR</h1><h2>${d.name}</h2><p>Se concede este diploma a</p><div class="name">${name}</div><p>por haber superado ${d.needed} exámenes y demostrar dedicación<br>en el aprendizaje de la lengua Drakthar.</p><div class="seal">✦ Escuela de lenguas antiguas y artes olvidadas ✦<br>Fecha: ${new Date().toLocaleDateString('es-ES')}</div><button onclick="window.print()">Imprimir diploma</button></div>
-<script>
-(function(){
-  const toggle = document.getElementById('emojiToggle');
-  const picker = document.getElementById('emojiPicker');
-  const input = document.getElementById('chatText');
-  if(!toggle || !picker || !input) return;
 
-  const emojis = ['😀','😃','😄','😁','😆','😅','😂','🤣','😊','🙂','😉','😍','🥰','😘','😎','🤔','🤗','😭','😡','👍','👎','👏','🙌','🙏','❤️','💙','💚','🔥','⭐','⚽','🐉','🐲','🎉','💯','✅','❌','👋','🤝','💪','✨','🎮','🏆','📚','🌟','😴','🤩','😋','🥳'];
-  emojis.forEach(emoji => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = emoji;
-    button.title = 'Insertar ' + emoji;
-    button.addEventListener('click', () => {
-      const start = input.selectionStart ?? input.value.length;
-      const end = input.selectionEnd ?? input.value.length;
-      input.value = input.value.slice(0,start) + emoji + input.value.slice(end);
-      input.focus();
-      const pos = start + emoji.length;
-      input.setSelectionRange(pos,pos);
-      input.dispatchEvent(new Event('input',{bubbles:true}));
-    });
-    picker.appendChild(button);
-  });
-  toggle.addEventListener('click', () => {
-    picker.classList.toggle('open');
-    if(picker.classList.contains('open')) input.focus();
-  });
-  document.addEventListener('click', event => {
-    if(!picker.contains(event.target) && event.target !== toggle) picker.classList.remove('open');
-  });
-  const send = document.getElementById('chatSend');
-  if(send) send.addEventListener('click', () => picker.classList.remove('open'));
-})();
-</script>
 
 </body></html>`);win.document.close();};
 let currentExam=-1,examQuestion=0,examScore=0,examAnswered=false;
@@ -1860,5 +1826,18 @@ if (colorGuardado) {
     document.documentElement.style.setProperty("--line", colorGuardado);
 
 }
+</script>
+<script>
+(function(){
+  const toggle=document.getElementById('emojiToggle');
+  const picker=document.getElementById('emojiPicker');
+  const input=document.getElementById('chatText');
+  if(!toggle||!picker||!input)return;
+  const emojis=['😀','😃','😄','😁','😆','😅','😂','🤣','😊','🙂','😉','😍','🥰','😘','😎','🤔','🤗','😭','😡','👍','👎','👏','🙌','🙏','❤️','💙','💚','🔥','⭐','⚽','🐉','🐲','🎉','💯','✅','❌','👋','🤝','💪','✨','🎮','🏆','📚','🌟','😴','🤩','😋','🥳'];
+  emojis.forEach(emoji=>{const b=document.createElement('button');b.type='button';b.textContent=emoji;b.title='Insertar '+emoji;b.addEventListener('click',()=>{const a=input.selectionStart??input.value.length,z=input.selectionEnd??input.value.length;input.value=input.value.slice(0,a)+emoji+input.value.slice(z);input.focus();const pos=a+emoji.length;input.setSelectionRange(pos,pos);input.dispatchEvent(new Event('input',{bubbles:true}));});picker.appendChild(b);});
+  toggle.addEventListener('click',()=>picker.classList.toggle('open'));
+  document.addEventListener('click',e=>{if(!picker.contains(e.target)&&e.target!==toggle)picker.classList.remove('open');});
+  const send=document.getElementById('chatSend');if(send)send.addEventListener('click',()=>picker.classList.remove('open'));
+})();
 </script>
 </body></html>
