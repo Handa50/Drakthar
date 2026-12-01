@@ -16,6 +16,9 @@
   --color-secundario:#ffe7ad;
   --color-fondo-chat:rgba(17,22,31,.88);
 }
+  --gold:#f0c879;--gold2:#ffe7ad;--text:#f7f0df;--muted:#c9c0ae;
+  --panel:rgba(17,22,31,.88);--line:rgba(240,200,121,.34);
+}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{
@@ -213,22 +216,30 @@ body.auth-locked #accountGate{display:flex}.account-card{width:min(440px,100%);p
 .public-profile-overlay{position:fixed;inset:0;z-index:10050;background:#050b12dd;display:none;align-items:center;justify-content:center;padding:18px}.public-profile-overlay.open{display:flex}.public-profile-card{width:min(560px,100%);max-height:90vh;overflow:auto;background:#111d2b;border:1px solid var(--gold);border-radius:18px;padding:22px;box-shadow:0 20px 70px #000a}.public-profile-head{display:flex;align-items:center;gap:15px;margin-bottom:18px}.public-profile-avatar{width:82px;height:82px;flex:0 0 82px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#263747;border:2px solid var(--gold);font-size:2.8rem}.public-profile-avatar img{width:100%;height:100%;object-fit:cover}.public-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.public-profile-stat{background:#1b2a3b;border:1px solid #34465b;border-radius:10px;padding:12px;text-align:center}.public-profile-stat strong{display:block;font-size:1.35rem;color:var(--gold2)}.public-profile-stat span{font-size:.82rem;color:#c5d0dc}.public-profile-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.public-profile-badge{background:#263747;border-radius:9px;padding:8px 10px;font-size:.86rem}.public-profile-close{float:right}.profile-open-btn{padding:7px 10px!important;margin:0 5px 0 0!important}
 
 
-/* Mejoras Drakthar: personalización, fondos y emojis */
-#draktharTools{position:fixed;right:14px;bottom:76px;z-index:9999;display:flex;flex-direction:column;gap:8px}
-#draktharTools button{margin:0;padding:10px 13px;border-radius:12px;background:#101828;color:#fff;border:1px solid var(--gold);box-shadow:0 5px 18px #0008}
-#draktharCustomizer{position:fixed;inset:0;background:#000b;z-index:10001;display:none;align-items:center;justify-content:center;padding:16px}
-#draktharCustomizer.open{display:flex}
-#draktharCustomizer .custom-card{width:min(420px,100%);background:#101827;border:1px solid var(--gold);border-radius:16px;padding:20px;color:#fff;box-shadow:0 15px 50px #000}
-#draktharCustomizer label{margin-top:12px}
-#draktharCustomizer input[type=color]{width:100%;height:48px;padding:4px}
-#draktharCustomizer .custom-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-#draktharCustomizer .custom-actions button{margin:0}
-#draktharEmojiPanel{display:none;flex-wrap:wrap;gap:6px;padding:10px;background:#0b1220;border:1px solid var(--line);border-radius:10px;margin:8px 0}
-#draktharEmojiPanel.open{display:flex}
-#draktharEmojiPanel button{margin:0;padding:7px 9px;font-size:1.15rem}
-#draktharProfileExtras{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#0b1220}
-#draktharProfileExtras input{margin:5px 0 10px}
-@media(max-width:600px){#draktharTools{right:8px;bottom:70px}#draktharTools button{font-size:.85rem;padding:9px}}
+/* Selector de emojis situado junto al cuadro de escritura */
+#emojiPicker{
+  display:none;
+  position:absolute;
+  z-index:10020;
+  bottom:72px;
+  left:12px;
+  width:min(320px,calc(100vw - 32px));
+  padding:12px;
+  border:1px solid var(--gold);
+  border-radius:14px;
+  background:#17232d;
+  box-shadow:0 10px 30px #0009;
+  grid-template-columns:repeat(8,1fr);
+  gap:5px;
+}
+#emojiPicker.open{display:grid}
+#emojiPicker button{
+  margin:0;padding:7px 2px;border:0;border-radius:8px;
+  background:#263744;color:white;font-size:1.35rem;cursor:pointer;
+}
+#emojiPicker button:hover{background:#386052}
+.wa-conversation{position:relative}
+.wa-compose #emojiToggle{padding:10px 12px;background:#34434a;color:#fff}
 
 </style>
 </head><body class="auth-locked">
@@ -285,7 +296,7 @@ body.auth-locked #accountGate{display:flex}.account-card{width:min(440px,100%);p
  <button type="button" id="videoCallButton" title="Videollamada">📹</button>
 </div></div><button type="button" id="chatRefresh" class="secondary">↻</button></div>
     <div id="chatMessages" class="wa-messages" aria-live="polite"></div><div id="typingIndicator" class="typing-note" aria-live="polite"></div>
-    <div id="replyBar" class="wa-reply-bar" hidden><div><strong id="replyBarTitle">Respondiendo</strong><span id="replyBarText"></span></div><button type="button" id="cancelReply" aria-label="Cancelar respuesta">×</button></div><div class="wa-compose"><textarea id="chatText" maxlength="1000" rows="1" placeholder="Escribe un mensaje…" aria-label="Tu mensaje"></textarea><button type="button" id="voiceRecord" title="Grabar nota de voz">🎙️</button><input type="file" id="chatImage" accept="image/*" hidden><button type="button" id="chatImageButton" title="Enviar foto">📷</button><button type="button" id="draktharEmojiToggle" class="secondary" title="Emojis">😊</button><button type="button" id="draktharBgButton" class="secondary" title="Fondo de este chat">🖼️</button><button type="button" id="chatSend">Enviar</button></div><p id="chatStatus" class="small wa-status" aria-live="polite"></p>
+    <div id="emojiPicker" aria-label="Selector de emojis"></div><div id="replyBar" class="wa-reply-bar" hidden><div><strong id="replyBarTitle">Respondiendo</strong><span id="replyBarText"></span></div><button type="button" id="cancelReply" aria-label="Cancelar respuesta">×</button></div><div class="wa-compose"><button type="button" id="emojiToggle" class="secondary" title="Insertar emoji" aria-label="Abrir emojis">😊</button><textarea id="chatText" maxlength="1000" rows="1" placeholder="Escribe un mensaje…" aria-label="Tu mensaje"></textarea><button type="button" id="voiceRecord" title="Grabar nota de voz">🎙️</button><input type="file" id="chatImage" accept="image/*" hidden><button type="button" id="chatImageButton" title="Enviar foto">📷</button><button type="button" id="chatSend">Enviar</button></div><p id="chatStatus" class="small wa-status" aria-live="polite"></p>
    </div>
   </div>
  </div>
@@ -294,7 +305,6 @@ body.auth-locked #accountGate{display:flex}.account-card{width:min(440px,100%);p
 <section id="perfil"><h2>👤 Perfil del estudiante</h2><div class="panel">
  <div class="profile-hero"><div class="profile-avatar" id="profileAvatar">🐉</div><div><div class="profile-name" id="profileName">Alumno de Drakthar</div><div class="profile-subtitle" id="profileRank">Rango: Novato · Miembro de la Academia</div></div></div>
  <h3 style="color:var(--gold2)">Foto de perfil</h3><p class="small">Puedes subir una imagen tuya o un dibujo. Evita incluir datos personales.</p><div class="profile-upload"><input type="file" id="avatarFile" accept="image/png,image/jpeg,image/webp"><button type="button" id="uploadAvatarButton">Guardar foto</button><span id="avatarUploadStatus" class="small" aria-live="polite"></span></div><h3 style="color:var(--gold2)">O elige un emblema</h3><p class="small">Selecciona el emblema que te representará en la Academia. Se guardará en tu cuenta.</p><div class="avatar-choices" id="avatarChoices"></div>
- <div id="draktharProfileExtras"><h3 style="color:var(--gold2);margin-top:0">✨ Mi presentación</h3><label for="draktharBio">Biografía breve</label><input id="draktharBio" maxlength="120" placeholder="Algo que quieras contar sobre ti…"><label for="draktharStatus">Estado</label><input id="draktharStatus" maxlength="50" placeholder="Por ejemplo: ¡Aprendiendo Drakthar!"><button type="button" id="draktharSaveProfileExtras">Guardar presentación</button><p class="small">Esta presentación se guarda en este dispositivo; todavía no se sincroniza con otros usuarios.</p></div>
  <div class="profile-stats"><div class="profile-stat"><strong id="profileXP">0</strong><span>⭐ XP acumulados</span></div><div class="profile-stat"><strong id="profileLessons">0/50</strong><span>📖 Lecciones</span></div><div class="profile-stat"><strong id="profileExams">0/20</strong><span>📚 Exámenes</span></div><div class="profile-stat"><strong id="profileAchievements">0</strong><span>🏅 Logros</span></div><div class="profile-stat"><strong id="profileStreak">0</strong><span>🔥 Días de racha</span></div><div class="profile-stat"><strong id="profileDiplomas">0/4</strong><span>🎓 Diplomas</span></div></div>
  </div></section>
 <section id="progreso"><h2>⭐ Tu aventura en Drakthar</h2>
@@ -471,7 +481,44 @@ document.getElementById('studentName').addEventListener('input',e=>{save.diploma
 window.printDiploma=function(id){const d=diplomaTiers.find(x=>x.id===id);if(!d||save.passed.length<d.needed)return;const name=(save.diplomaName||'Alumno de la Academia').replace(/[<>]/g,'');const win=window.open('','_blank');if(!win){alert('Permite las ventanas emergentes para imprimir el diploma.');return;}win.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>${d.name}</title><style>body{margin:0;background:#f4ead2;font-family:Georgia,serif;color:#392914}.paper{margin:35px auto;padding:55px 35px;max-width:850px;min-height:480px;border:12px double #98713b;text-align:center;background:#fffaf0}.icon{font-size:64px}h1{font-size:42px;color:#76501f}h2{font-size:30px;margin:35px}p{font-size:20px;line-height:1.7}.name{font-size:34px;font-weight:bold;border-bottom:1px solid #98713b;display:inline-block;padding:8px 40px}.seal{margin-top:45px;font-size:18px}@media print{button{display:none}.paper{margin:0;max-width:none;min-height:90vh}}.level-card button{width:100%}.exam-box h3{color:var(--gold2)}
 
 </style>
-</head><body class="auth-locked"><div class="paper"><div class="icon">${d.icon} 🐉</div><h1>ACADEMIA DRAKTHAR</h1><h2>${d.name}</h2><p>Se concede este diploma a</p><div class="name">${name}</div><p>por haber superado ${d.needed} exámenes y demostrar dedicación<br>en el aprendizaje de la lengua Drakthar.</p><div class="seal">✦ Escuela de lenguas antiguas y artes olvidadas ✦<br>Fecha: ${new Date().toLocaleDateString('es-ES')}</div><button onclick="window.print()">Imprimir diploma</button></div></body></html>`);win.document.close();};
+</head><body class="auth-locked"><div class="paper"><div class="icon">${d.icon} 🐉</div><h1>ACADEMIA DRAKTHAR</h1><h2>${d.name}</h2><p>Se concede este diploma a</p><div class="name">${name}</div><p>por haber superado ${d.needed} exámenes y demostrar dedicación<br>en el aprendizaje de la lengua Drakthar.</p><div class="seal">✦ Escuela de lenguas antiguas y artes olvidadas ✦<br>Fecha: ${new Date().toLocaleDateString('es-ES')}</div><button onclick="window.print()">Imprimir diploma</button></div>
+<script>
+(function(){
+  const toggle = document.getElementById('emojiToggle');
+  const picker = document.getElementById('emojiPicker');
+  const input = document.getElementById('chatText');
+  if(!toggle || !picker || !input) return;
+
+  const emojis = ['😀','😃','😄','😁','😆','😅','😂','🤣','😊','🙂','😉','😍','🥰','😘','😎','🤔','🤗','😭','😡','👍','👎','👏','🙌','🙏','❤️','💙','💚','🔥','⭐','⚽','🐉','🐲','🎉','💯','✅','❌','👋','🤝','💪','✨','🎮','🏆','📚','🌟','😴','🤩','😋','🥳'];
+  emojis.forEach(emoji => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = emoji;
+    button.title = 'Insertar ' + emoji;
+    button.addEventListener('click', () => {
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? input.value.length;
+      input.value = input.value.slice(0,start) + emoji + input.value.slice(end);
+      input.focus();
+      const pos = start + emoji.length;
+      input.setSelectionRange(pos,pos);
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    picker.appendChild(button);
+  });
+  toggle.addEventListener('click', () => {
+    picker.classList.toggle('open');
+    if(picker.classList.contains('open')) input.focus();
+  });
+  document.addEventListener('click', event => {
+    if(!picker.contains(event.target) && event.target !== toggle) picker.classList.remove('open');
+  });
+  const send = document.getElementById('chatSend');
+  if(send) send.addEventListener('click', () => picker.classList.remove('open'));
+})();
+</script>
+
+</body></html>`);win.document.close();};
 let currentExam=-1,examQuestion=0,examScore=0,examAnswered=false;
 window.startExam=function(i){if(i>0&&!save.passed.includes(i-1))return;currentExam=i;examQuestion=0;examScore=0;showExamQuestion();document.getElementById('examArea').scrollIntoView({behavior:'smooth',block:'center'});};
 function showExamQuestion(){const area=document.getElementById('examArea'),ex=exams[currentExam],q=ex.questions[examQuestion];examAnswered=false;area.innerHTML=`<h3>${ex.name}</h3><p>Pregunta ${examQuestion+1} de ${ex.questions.length}</p><p><strong>${q[0]}</strong></p><div id="examOptions"></div><div class="notice" id="examFeedback">Elige una respuesta.</div>`;const shuffledOptions=[...q[2]];for(let i=shuffledOptions.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffledOptions[i],shuffledOptions[j]]=[shuffledOptions[j],shuffledOptions[i]];}shuffledOptions.forEach(choice=>{const b=document.createElement('button');b.className='secondary exam-option';b.textContent=choice;b.onclick=()=>answerExam(choice);document.getElementById('examOptions').append(b);});}
@@ -1635,17 +1682,6 @@ async function sendChatMessage(){
       currentCallId = call.id;
       callDirection = 'entrante';
 
-      // Aviso del navegador si la página está abierta y el usuario lo permitió.
-      try {
-        if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
-          const incomingNotice = new Notification('Llamada entrante en Drakthar', {
-            body: call.tipo === 'voz' ? 'Te están llamando por voz.' : 'Te están llamando por videollamada.',
-            tag: 'drakthar-call-' + call.id
-          });
-          incomingNotice.onclick = () => { window.focus(); incomingNotice.close(); };
-        }
-      } catch (notificationError) { console.warn('No se pudo mostrar el aviso de llamada:', notificationError); }
-
       screen.style.display = 'flex';
       title.textContent = call.tipo === 'voz'
         ? '📞 Llamada de voz entrante'
@@ -1762,81 +1798,67 @@ joinMiroTalk(currentCallId, currentCallType);
   checkIncomingCalls();
 })();
 </script>
-<div id="draktharTools" aria-label="Herramientas de Drakthar">
-  <button type="button" id="draktharOpenCustomizer">🎨 Personalizar</button>
-  <button type="button" id="draktharEnableNotices">🔔 Activar avisos</button>
+<div id="draktharPersonalizador" style="
+  position:fixed;
+  bottom:75px;
+  right:15px;
+  z-index:9999;
+">
+  <button onclick="abrirPersonalizador()" style="
+    padding:12px 16px;
+    border-radius:12px;
+    border:1px solid #f0c879;
+    background:#101828;
+    color:white;
+    cursor:pointer;
+  ">🎨 Personalizar</button>
 </div>
-<div id="draktharCustomizer" role="dialog" aria-modal="true" aria-label="Personalizar Drakthar">
- <div class="custom-card">
-  <h2 style="margin-top:0">🎨 Personaliza Drakthar</h2>
-  <label for="draktharAccent">Color principal</label><input type="color" id="draktharAccent" value="#f0c879">
-  <label for="draktharPanelColor">Color de paneles</label><input type="color" id="draktharPanelColor" value="#11161f">
-  <div class="custom-actions"><button type="button" id="draktharApplyTheme">Guardar colores</button><button type="button" class="secondary" id="draktharResetTheme">Restablecer</button><button type="button" class="secondary" id="draktharCloseCustomizer">Cerrar</button></div>
-  <p class="small">Los colores se guardan en este navegador. El fondo original del dragón se mantiene.</p>
- </div>
-</div>
-<div id="draktharEmojiPanel" aria-label="Panel de emojis">
- <button type="button">😀</button><button type="button">😎</button><button type="button">😂</button><button type="button">😍</button><button type="button">🥳</button><button type="button">😭</button><button type="button">😡</button><button type="button">🤔</button><button type="button">👍</button><button type="button">👎</button><button type="button">❤️</button><button type="button">🔥</button><button type="button">🐉</button><button type="button">⚽</button><button type="button">🏆</button><button type="button">✨</button><button type="button">🎉</button><button type="button">👋</button>
-</div>
+
 <script>
-(function(){
- const root=document.documentElement;
- const custom=document.getElementById('draktharCustomizer');
- const accent=document.getElementById('draktharAccent');
- const panel=document.getElementById('draktharPanelColor');
- function applySavedTheme(){
-  const a=localStorage.getItem('draktharAccent')||'#f0c879';
-  const p=localStorage.getItem('draktharPanelColor')||'#11161f';
-  accent.value=a;panel.value=p;
-  root.style.setProperty('--gold',a);root.style.setProperty('--gold2',a);
-  root.style.setProperty('--color-principal',a);root.style.setProperty('--line',a+'66');
-  root.style.setProperty('--panel',p+'ee');
- }
- applySavedTheme();
- document.getElementById('draktharOpenCustomizer').addEventListener('click',()=>custom.classList.add('open'));
- document.getElementById('draktharEnableNotices').addEventListener('click',async()=>{if(!('Notification' in window)){alert('Este navegador no admite notificaciones.');return;}try{const permission=await Notification.requestPermission();alert(permission==='granted'?'Avisos activados. Las llamadas podrán avisarte mientras Drakthar esté abierto.':'No se han permitido los avisos.');}catch{alert('No se pudo activar el permiso de avisos.');}});
- document.getElementById('draktharCloseCustomizer').addEventListener('click',()=>custom.classList.remove('open'));
- custom.addEventListener('click',e=>{if(e.target===custom)custom.classList.remove('open')});
- document.getElementById('draktharApplyTheme').addEventListener('click',()=>{
-  localStorage.setItem('draktharAccent',accent.value);localStorage.setItem('draktharPanelColor',panel.value);applySavedTheme();custom.classList.remove('open');
- });
- document.getElementById('draktharResetTheme').addEventListener('click',()=>{
-  localStorage.removeItem('draktharAccent');localStorage.removeItem('draktharPanelColor');applySavedTheme();
- });
- // Emojis: insert the selected symbol at the cursor in the message box.
- const emojiPanel=document.getElementById('draktharEmojiPanel');
- document.getElementById('draktharEmojiToggle').addEventListener('click',()=>emojiPanel.classList.toggle('open'));
- emojiPanel.querySelectorAll('button').forEach(btn=>btn.addEventListener('click',()=>{
-  const input=document.getElementById('chatText');if(!input)return;
-  const a=input.selectionStart??input.value.length,b=input.selectionEnd??input.value.length;
-  input.value=input.value.slice(0,a)+btn.textContent+input.value.slice(b);
-  input.focus();input.selectionStart=input.selectionEnd=a+btn.textContent.length;
- }));
- // Chat backgrounds are stored separately per conversation on this device.
- function chatKey(){
-  const title=(document.getElementById('chatTitle')?.textContent||'chat').trim();
-  return 'draktharChatBg:'+title.toLowerCase();
- }
- function applyChatBackground(){
-  const box=document.getElementById('chatMessages');if(!box)return;
-  const value=localStorage.getItem(chatKey());
-  box.style.background=value||'';
- }
- document.getElementById('draktharBgButton').addEventListener('click',()=>{
-  const choice=prompt('Fondo de este chat:\n1. Azul oscuro\n2. Verde oscuro\n3. Morado oscuro\n4. Negro\n5. Restaurar fondo original\n\nEscribe un número:');
-  const colors={'1':'#10243a','2':'#102d25','3':'#251b3b','4':'#080b10'};
-  if(choice==='5'){localStorage.removeItem(chatKey());applyChatBackground();return;}
-  if(colors[choice]){localStorage.setItem(chatKey(),colors[choice]);applyChatBackground();}
- });
- setInterval(applyChatBackground,1200);
- // Bio and status currently remain local until the PocketBase schema is extended.
- const bio=document.getElementById('draktharBio'),state=document.getElementById('draktharStatus');
- if(bio&&state){bio.value=localStorage.getItem('draktharLocalBio')||'';state.value=localStorage.getItem('draktharLocalStatus')||'';
-  document.getElementById('draktharSaveProfileExtras').addEventListener('click',()=>{
-   localStorage.setItem('draktharLocalBio',bio.value.trim());localStorage.setItem('draktharLocalStatus',state.value.trim());alert('Presentación guardada en este dispositivo.');
-  });
- }
- // Request notification permission only after a clear user action.
-})();
+function abrirPersonalizador() {
+
+    let opcion = prompt(
+        "🎨 PERSONALIZAR DRAKTHAR\n\n" +
+        "1. Cambiar color\n" +
+        "2. Recuperar color original\n\n" +
+        "Escribe 1 o 2:"
+    );
+
+    if (opcion === "1") {
+
+        let color = prompt(
+            "Escribe un color o código HEX.\n" +
+            "Ejemplo: #ff0000"
+        );
+
+        if (!color) return;
+
+        document.documentElement.style.setProperty("--gold", color);
+        document.documentElement.style.setProperty("--color-principal", color);
+        document.documentElement.style.setProperty("--line", color);
+
+        localStorage.setItem("draktharColor", color);
+    }
+
+    if (opcion === "2") {
+
+        localStorage.removeItem("draktharColor");
+
+        location.reload();
+    }
+}
+
+
+// Recuperar el color guardado al abrir Drakthar
+
+const colorGuardado = localStorage.getItem("draktharColor");
+
+if (colorGuardado) {
+
+    document.documentElement.style.setProperty("--gold", colorGuardado);
+    document.documentElement.style.setProperty("--color-principal", colorGuardado);
+    document.documentElement.style.setProperty("--line", colorGuardado);
+
+}
 </script>
 </body></html>
