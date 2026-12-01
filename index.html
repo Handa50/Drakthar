@@ -1517,7 +1517,7 @@ async function sendChatMessage(){
     <button id="rejectCall">Rechazar</button>
   </div>
 </div>
-<script src="https://meet.jit.si/external_api.js"></script>
+<!-- Las videollamadas se cargan dentro de Drakthar mediante un iframe de MiroTalk. -->
 <script>
 (() => {
   const screen = document.getElementById('callScreen');
@@ -1574,7 +1574,7 @@ async function sendChatMessage(){
       );
 
       currentCallId = created.id;
-      joinJitsi(currentCallId, type);
+      joinMiroTalk(currentCallId, type);
       callDirection = 'saliente';
       status.textContent = 'Esperando a que respondan...';
 
@@ -1637,10 +1637,10 @@ async function sendChatMessage(){
         }
       );
 
-      status.textContent = 'Conectando con Jitsi...';
+      status.textContent = 'Conectando con la sala de llamada...';
       accept.style.display = 'none';
 
-joinJitsi(currentCallId, currentCallType);
+joinMiroTalk(currentCallId, currentCallType);
 
     } catch (error) {
       status.textContent = 'No se pudo aceptar: ' + error.message;
@@ -1666,58 +1666,60 @@ joinJitsi(currentCallId, currentCallType);
       }
     }
 
+    closeCallFrame();
     currentCallId = null;
     callDirection = null;
     screen.style.display = 'none';
     accept.style.display = 'inline-block';
   });
 
-  let jitsiApi = null;
+  let mirotalkFrame = null;
 
-function joinJitsi(callId, type) {
-  const container = document.getElementById('jitsiContainer');
+  function joinMiroTalk(callId, type) {
+    const container = document.getElementById('jitsiContainer');
+    const user = window.DraktharCallBridge.getUser();
+    const displayName = user?.username || user?.nombre || 'Usuario Drakthar';
 
-  if (!window.JitsiMeetExternalAPI) {
-    status.textContent = 'No se ha podido cargar Jitsi.';
-    return;
+    // Cada llamada usa una sala distinta. El servidor de MiroTalk es público,
+    // por lo que no debe usarse para compartir información confidencial.
+    const params = new URLSearchParams({
+      room: 'Drakthar-' + callId,
+      roomPassword: '0',
+      name: displayName,
+      avatar: '0',
+      audio: '1',
+      video: type === 'voz' ? '0' : '1',
+      screen: '0',
+      chat: '0',
+      hide: '0',
+      notify: '0',
+      noiseSuppression: '1',
+      duration: 'unlimited'
+    });
+
+    container.innerHTML = '';
+    container.style.display = 'block';
+
+    mirotalkFrame = document.createElement('iframe');
+    mirotalkFrame.title = 'Llamada de Drakthar';
+    mirotalkFrame.src = 'https://sfu.mirotalk.com/join?' + params.toString();
+    mirotalkFrame.allow = 'camera; microphone; speaker-selection; display-capture; fullscreen; autoplay; picture-in-picture';
+    mirotalkFrame.referrerPolicy = 'strict-origin-when-cross-origin';
+    mirotalkFrame.style.cssText = 'width:100%;height:100%;min-height:400px;border:0;border-radius:12px;background:#101722;';
+    container.appendChild(mirotalkFrame);
+    status.textContent = 'Sala abierta. Permite el uso del micrófono o la cámara si el navegador lo solicita.';
   }
 
-  container.innerHTML = '';
-  container.style.display = 'block';
-
-  const user = window.DraktharCallBridge.getUser();
-
-  jitsiApi = new JitsiMeetExternalAPI('meet.jit.si', {
-    roomName: 'Drakthar-' + callId,
-    parentNode: container,
-    width: '100%',
-    height: '100%',
-
-    userInfo: {
-      displayName: user?.nombre || 'Usuario Drakthar'
-    },
-
-    configOverwrite: {
-      prejoinPageEnabled: false,
-      disableDeepLinking: true,
-      requireDisplayName: false,
-      startWithAudioMuted: false,
-      startWithVideoMuted: type === 'voz'
-    },
-
-    interfaceConfigOverwrite: {
-      SHOW_JITSI_WATERMARK: false
+  function closeCallFrame() {
+    if (mirotalkFrame) {
+      mirotalkFrame.src = 'about:blank';
+      mirotalkFrame.remove();
+      mirotalkFrame = null;
     }
-  });
-
-  jitsiApi.addListener('videoConferenceJoined', () => {
-    status.textContent = 'Conectado';
-  });
-
-  jitsiApi.addListener('readyToClose', () => {
-    jitsiApi = null;
-  });
-}
+    const container = document.getElementById('jitsiContainer');
+    container.innerHTML = '';
+    container.style.display = 'none';
+  }
   setInterval(checkIncomingCalls, 3000);
   checkIncomingCalls();
 })();
