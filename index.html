@@ -294,7 +294,7 @@ body.auth-locked #accountGate{display:flex}.account-card{width:min(440px,100%);p
 <div class="call-buttons">
  <button type="button" id="voiceCallButton" title="Llamada de voz">📞</button>
  <button type="button" id="videoCallButton" title="Videollamada">📹</button>
-</div></div><button type="button" id="chatRefresh" class="secondary">↻</button></div>
+</div></div><button type="button" id="chatBackgroundButton" class="secondary" title="Personalizar fondo del chat">🖼️ Fondo</button><button type="button" id="chatRefresh" class="secondary">↻</button></div><input type="file" id="chatBackgroundFile" accept="image/*" hidden>
     <div id="chatMessages" class="wa-messages" aria-live="polite"></div><div id="typingIndicator" class="typing-note" aria-live="polite"></div>
     <div id="emojiPicker" aria-label="Selector de emojis"></div><div id="replyBar" class="wa-reply-bar" hidden><div><strong id="replyBarTitle">Respondiendo</strong><span id="replyBarText"></span></div><button type="button" id="cancelReply" aria-label="Cancelar respuesta">×</button></div><div class="wa-compose"><button type="button" id="emojiToggle" class="secondary" title="Insertar emoji" aria-label="Abrir emojis">😊</button><textarea id="chatText" maxlength="1000" rows="1" placeholder="Escribe un mensaje…" aria-label="Tu mensaje"></textarea><button type="button" id="voiceRecord" title="Grabar nota de voz">🎙️</button><input type="file" id="chatImage" accept="image/*" hidden><button type="button" id="chatImageButton" title="Enviar foto">📷</button><button type="button" id="chatSend">Enviar</button></div><p id="chatStatus" class="small wa-status" aria-live="polite"></p>
    </div>
@@ -483,6 +483,97 @@ window.printDiploma=function(id){const d=diplomaTiers.find(x=>x.id===id);if(!d||
 </style>
 </head><body class="auth-locked"><div class="paper"><div class="icon">${d.icon} 🐉</div><h1>ACADEMIA DRAKTHAR</h1><h2>${d.name}</h2><p>Se concede este diploma a</p><div class="name">${name}</div><p>por haber superado ${d.needed} exámenes y demostrar dedicación<br>en el aprendizaje de la lengua Drakthar.</p><div class="seal">✦ Escuela de lenguas antiguas y artes olvidadas ✦<br>Fecha: ${new Date().toLocaleDateString('es-ES')}</div><button onclick="window.print()">Imprimir diploma</button></div>
 
+
+
+<script>
+(function(){
+  const picker = document.getElementById('chatBackgroundFile');
+  const button = document.getElementById('chatBackgroundButton');
+  const messages = document.getElementById('chatMessages');
+  if(!picker || !button || !messages) return;
+
+  function currentChatKey(){
+    if(typeof activeChatType === 'undefined' || !activeChatType) return null;
+    if(activeChatType === 'private' && activeChatUserId)
+      return 'drakthar-bg-private-' + [authUser.id, activeChatUserId].sort().join('-');
+    if(activeChatType === 'group' && activeGroupId)
+      return 'drakthar-bg-group-' + activeGroupId;
+    return null;
+  }
+  function applyChatBackground(){
+    const key = currentChatKey();
+    const saved = key ? localStorage.getItem(key) : null;
+    messages.style.backgroundImage = saved
+      ? 'linear-gradient(#07101888,#07101888),url("' + saved + '")'
+      : 'radial-gradient(#ffffff08 1px,transparent 1px)';
+    messages.style.backgroundSize = saved ? 'cover' : '18px 18px';
+    messages.style.backgroundPosition = 'center';
+    messages.style.backgroundRepeat = 'no-repeat';
+  }
+  button.addEventListener('click', () => {
+    if(!currentChatKey()){
+      alert('Primero abre una conversación.');
+      return;
+    }
+    const choice = prompt('FONDO DEL CHAT\\n\\n1. Elegir una foto de tu dispositivo\\n2. Recuperar el fondo original\\n\\nEscribe 1 o 2:');
+    if(choice === '1') picker.click();
+    else if(choice === '2'){
+      localStorage.removeItem(currentChatKey());
+      applyChatBackground();
+    }
+  });
+  picker.addEventListener('change', () => {
+    const file = picker.files && picker.files[0];
+    const key = currentChatKey();
+    if(!file || !key) return;
+    if(!file.type.startsWith('image/')) {
+      alert('Elige un archivo de imagen.');
+      picker.value = '';
+      return;
+    }
+    if(file.size > 3 * 1024 * 1024) {
+      alert('La foto debe ocupar menos de 3 MB. Puedes reducir su tamaño y volver a elegirla.');
+      picker.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        localStorage.setItem(key, reader.result);
+        applyChatBackground();
+      } catch(e) {
+        alert('No se pudo guardar la foto. Prueba con una imagen más pequeña.');
+      }
+      picker.value = '';
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Actualiza el fondo al abrir otro chat, sin modificar las funciones de mensajería.
+  const originalOpenChat = window.openChat;
+  if(typeof originalOpenChat === 'function'){
+    window.openChat = async function(...args){
+      const result = await originalOpenChat.apply(this,args);
+      applyChatBackground();
+      return result;
+    };
+  }
+  const originalOpenGroupChat = window.openGroupChat;
+  if(typeof originalOpenGroupChat === 'function'){
+    window.openGroupChat = async function(...args){
+      const result = await originalOpenGroupChat.apply(this,args);
+      applyChatBackground();
+      return result;
+    };
+  }
+  document.addEventListener('click', e => {
+    if(e.target.closest('.wa-chat-item')) setTimeout(applyChatBackground, 500);
+  });
+  // Las funciones de apertura son internas; se aplica también tras el cambio de conversación.
+  const title = document.getElementById('chatTitle');
+  if(title) new MutationObserver(applyChatBackground).observe(title,{childList:true,subtree:true,characterData:true});
+})();
+</script>
 
 </body></html>`);win.document.close();};
 let currentExam=-1,examQuestion=0,examScore=0,examAnswered=false;
