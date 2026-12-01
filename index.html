@@ -1691,12 +1691,14 @@ function joinJitsi(callId, type) {
     width: '100%',
     height: '100%',
     userInfo: {
-      displayName: 'Usuario Drakthar'
-    },
+  displayName: window.DraktharCallBridge.getUser()?.nombre || 'Usuario Drakthar'
+},
     configOverwrite: {
-      startWithAudioMuted: false,
-      startWithVideoMuted: type === 'voz'
-    }
+  prejoinPageEnabled: false,
+  requireDisplayName: false,
+  startWithAudioMuted: false,
+  startWithVideoMuted: type === 'voz'
+}
   });
 }
   setInterval(checkIncomingCalls, 3000);
