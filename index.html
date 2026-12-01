@@ -5,6 +5,17 @@
 <style>
 
 :root{
+  --gold:#f0c879;
+  --gold2:#ffe7ad;
+  --text:#f7f0df;
+  --muted:#c9c0ae;
+  --panel:rgba(17,22,31,.88);
+  --line:rgba(240,200,121,.34);
+
+  --color-principal:#f0c879;
+  --color-secundario:#ffe7ad;
+  --color-fondo-chat:rgba(17,22,31,.88);
+}
   --gold:#f0c879;--gold2:#ffe7ad;--text:#f7f0df;--muted:#c9c0ae;
   --panel:rgba(17,22,31,.88);--line:rgba(240,200,121,.34);
 }
@@ -1723,5 +1734,39 @@ joinMiroTalk(currentCallId, currentCallType);
   setInterval(checkIncomingCalls, 3000);
   checkIncomingCalls();
 })();
+</script>
+<div id="draktharPersonalizador" style="
+  position:fixed;
+  bottom:15px;
+  right:15px;
+  z-index:9999;
+">
+  <button onclick="abrirPersonalizador()" style="
+    padding:12px 16px;
+    border-radius:12px;
+    border:1px solid #f0c879;
+    background:#101828;
+    color:white;
+    cursor:pointer;
+  ">🎨 Personalizar</button>
+</div>
+
+<script>
+function abrirPersonalizador(){
+  let color = prompt("Escribe un color (por ejemplo: red, blue o #ff0000)");
+  if(!color) return;
+
+  document.documentElement.style.setProperty('--gold',color);
+  document.documentElement.style.setProperty('--color-principal',color);
+  document.documentElement.style.setProperty('--line',color);
+  localStorage.setItem('draktharColor',color);
+}
+
+const colorGuardado = localStorage.getItem('draktharColor');
+if(colorGuardado){
+  document.documentElement.style.setProperty('--gold',colorGuardado);
+  document.documentElement.style.setProperty('--color-principal',colorGuardado);
+  document.documentElement.style.setProperty('--line',colorGuardado);
+}
 </script>
 </body></html>
