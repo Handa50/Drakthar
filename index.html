@@ -1752,21 +1752,50 @@ joinMiroTalk(currentCallId, currentCallType);
 </div>
 
 <script>
-function abrirPersonalizador(){
-  let color = prompt("Escribe un color (por ejemplo: red, blue o #ff0000)");
-  if(!color) return;
+function abrirPersonalizador() {
 
-  document.documentElement.style.setProperty('--gold',color);
-  document.documentElement.style.setProperty('--color-principal',color);
-  document.documentElement.style.setProperty('--line',color);
-  localStorage.setItem('draktharColor',color);
+    let opcion = prompt(
+        "🎨 PERSONALIZAR DRAKTHAR\n\n" +
+        "1. Cambiar color\n" +
+        "2. Recuperar color original\n\n" +
+        "Escribe 1 o 2:"
+    );
+
+    if (opcion === "1") {
+
+        let color = prompt(
+            "Escribe un color o código HEX.\n" +
+            "Ejemplo: #ff0000"
+        );
+
+        if (!color) return;
+
+        document.documentElement.style.setProperty("--gold", color);
+        document.documentElement.style.setProperty("--color-principal", color);
+        document.documentElement.style.setProperty("--line", color);
+
+        localStorage.setItem("draktharColor", color);
+    }
+
+    if (opcion === "2") {
+
+        localStorage.removeItem("draktharColor");
+
+        location.reload();
+    }
 }
 
-const colorGuardado = localStorage.getItem('draktharColor');
-if(colorGuardado){
-  document.documentElement.style.setProperty('--gold',colorGuardado);
-  document.documentElement.style.setProperty('--color-principal',colorGuardado);
-  document.documentElement.style.setProperty('--line',colorGuardado);
+
+// Recuperar el color guardado al abrir Drakthar
+
+const colorGuardado = localStorage.getItem("draktharColor");
+
+if (colorGuardado) {
+
+    document.documentElement.style.setProperty("--gold", colorGuardado);
+    document.documentElement.style.setProperty("--color-principal", colorGuardado);
+    document.documentElement.style.setProperty("--line", colorGuardado);
+
 }
 </script>
 </body></html>
