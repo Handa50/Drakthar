@@ -1663,6 +1663,19 @@ async function sendChatMessage(){
         }
       );
 
+     try {
+  await bridge.api('/api/collections/mensajes/records', {
+    method: 'POST',
+    body: JSON.stringify({
+      remitente: user.id,
+      destinatario: receiver,
+      texto: type === 'voz' ? '📞 Llamada de voz' : '📹 Videollamada',
+      leido: false
+    })
+  });
+} catch (logError) {
+  console.warn('No se pudo guardar el registro de llamada:', logError);
+}
       currentCallId = created.id;
       joinMiroTalk(currentCallId, type);
       callDirection = 'saliente';
