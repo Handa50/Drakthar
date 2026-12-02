@@ -1036,11 +1036,32 @@ function addGroupCallButton(group){
   const btn=document.createElement('button');
   btn.id='groupCallBtn';
   btn.className='secondary';
-  btn.textContent='📹 Videollamada grupal';
+  btn.textContent='📞 Llamada grupal';
 
   btn.onclick=async()=>{
+    const choice=prompt(
+      'LLAMADA GRUPAL\n\n'+
+      '1. 📞 Llamada de voz\n'+
+      '2. 📹 Videollamada\n\n'+
+      'Escribe 1 o 2:'
+    );
+
+    if(choice!=='1'&&choice!=='2')return;
+
+    const type=choice==='1'?'voz':'video';
     const room='DraktharGrupo-'+group.id+'-'+crypto.randomUUID();
-    const link='https://meet.jit.si/'+room;
+
+    const params=new URLSearchParams({
+      room:room,
+      roomPassword:'0',
+      name:authUser.username||'Usuario Drakthar',
+      audio:'1',
+      video:type==='voz'?'0':'1',
+      chat:'0',
+      duration:'unlimited'
+    });
+
+    const link='https://sfu.mirotalk.com/join?'+params.toString();
 
     try{
       await api('/api/collections/mensajes_grupo/records',{
@@ -1048,13 +1069,14 @@ function addGroupCallButton(group){
         body:JSON.stringify({
           grupo:group.id,
           remitente:authUser.id,
-          texto:'📹 ¡Videollamada grupal! Entra aquí: '+link
+          texto:(type==='voz'?'📞 ¡Llamada de voz grupal! ':'📹 ¡Videollamada grupal! ')+link
         })
       });
 
       window.open(link,'_blank');
+
     }catch(e){
-      alert('Error al crear la invitación: '+e.message);
+      alert('Error al crear la llamada: '+e.message);
     }
   };
 
