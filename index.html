@@ -1694,14 +1694,16 @@ async function sendChatMessage(){
 
       const call = result.items[0];
       currentCallType = call.tipo;
-        
       currentCallId = call.id;
       callDirection = 'entrante';
 
+      window.currentCallRoom = call.oferta?.sala || ('Drakthar-' + call.id);
+      const isGroupCall = window.currentCallRoom.startsWith('DraktharGrupo-');
+
       screen.style.display = 'flex';
-      title.textContent = call.tipo === 'voz'
-        ? '📞 Llamada de voz entrante'
-        : '📹 Videollamada entrante';
+      title.textContent = isGroupCall
+        ? (call.tipo === 'voz' ? '📞 Llamada grupal entrante' : '📹 Videollamada grupal entrante')
+        : (call.tipo === 'voz' ? '📞 Llamada de voz entrante' : '📹 Videollamada entrante');
 
       status.textContent = '¡Alguien te está llamando!';
       accept.style.display = 'inline-block';
@@ -1730,7 +1732,7 @@ async function sendChatMessage(){
       status.textContent = 'Conectando con la sala de llamada...';
       accept.style.display = 'none';
 
-joinMiroTalk(currentCallId, currentCallType);
+joinMiroTalk(currentCallId, currentCallType, window.currentCallRoom);
 
     } catch (error) {
       status.textContent = 'No se pudo aceptar: ' + error.message;
@@ -1765,7 +1767,7 @@ joinMiroTalk(currentCallId, currentCallType);
 
   let mirotalkFrame = null;
 
-  function joinMiroTalk(callId, type) {
+  function joinMiroTalk(callId, type, roomName) {
     const container = document.getElementById('jitsiContainer');
     const user = window.DraktharCallBridge.getUser();
     const displayName = user?.username || user?.nombre || 'Usuario Drakthar';
@@ -1773,7 +1775,7 @@ joinMiroTalk(currentCallId, currentCallType);
     // Cada llamada usa una sala distinta. El servidor de MiroTalk es público,
     // por lo que no debe usarse para compartir información confidencial.
     const params = new URLSearchParams({
-      room: 'Drakthar-' + callId,
+      room: roomName || ('Drakthar-' + callId),
       roomPassword: '0',
       name: displayName,
       avatar: '0',
