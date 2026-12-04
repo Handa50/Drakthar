@@ -1013,6 +1013,23 @@ renderConversations();
   b.append(replyBtn);
  }
 
+ if(mine&&messageId){
+  const deleteBtn=document.createElement('button');
+  deleteBtn.type='button';
+  deleteBtn.textContent='🗑️ Eliminar para todos';
+  deleteBtn.className='wa-reply-btn';
+  deleteBtn.onclick=async()=>{
+   if(!confirm('¿Seguro que quieres eliminar este mensaje para todos?'))return;
+   try{
+    const collection=activeChatType==='group'?'mensajes_grupo':'mensajes';
+    await api('/api/collections/'+collection+'/records/'+messageId,{method:'DELETE'});
+    row.remove();
+   }catch(e){
+    alert('No se pudo eliminar: '+e.message);
+   }
+  };
+  b.append(deleteBtn);
+ }
  if(mine)row.append(b,avatar);
  else row.append(avatar,b);
 
