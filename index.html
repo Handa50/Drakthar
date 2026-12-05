@@ -357,6 +357,7 @@ body.auth-locked #accountGate{display:flex}.account-card{width:min(440px,100%);p
     <h3>4. Futuro</h3>
     <p>Se añade <b>-ur</b> al final de la raíz del verbo.</p>
     <p><b>Ejemplo:</b> Thalanur = Hablará.</p>
+    <p>El traductor reconoce distintas formas españolas del mismo verbo. Por ejemplo, hablé, hablaste y habló se convierten en Thalanak; hablaré y hablarás se convierten en Thalanur.</p>
 
     <h3>5. Negación</h3>
     <p>Se coloca <b>nok</b> antes del verbo.</p>
@@ -397,14 +398,143 @@ Object.assign(dict, {"puente": "Keldor", "puerto": "Otharek", "desierto": "Khara
 const runes={"A": "ᚨ", "B": "ᛒ", "C": "ᚲ", "D": "ᛞ", "E": "ᛖ", "F": "ᚠ", "G": "ᚷ", "H": "ᚺ", "I": "ᛁ", "J": "ᛃ", "K": "ᚲ", "L": "ᛚ", "M": "ᛗ", "N": "ᚾ", "O": "ᛟ", "P": "ᛈ", "Q": "ᛩ", "R": "ᚱ", "S": "ᛊ", "T": "ᛏ", "U": "ᚢ", "V": "ᚡ", "W": "ᚹ", "X": "ᛪ", "Y": "ᛦ", "Z": "ᛉ"};
 function norm(s){return s.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 function tokenize(s){return s.match(/[¿¡]?[^\s]+/gu)||[]}
+
+// Reglas oficiales aplicadas por el traductor. Se conservan las entradas
+// originales del diccionario y solo se generan formas que no estén definidas.
+Object.assign(dict, {
+  'mi':'Ar-is','mis':'Ar-is','mío':'Ar-is','mio':'Ar-is','mía':'Ar-is','mia':'Ar-is',
+  'tuyo':'Tar-is','tuya':'Tar-is','su':'Uth-is','suyo':'Uth-is','suya':'Uth-is','sus':'Uth-is',
+  'nuestro':'Arak-is','nuestra':'Arak-is','nuestros':'Arak-is','nuestras':'Arak-is',
+  'el':'Ka','la':'Ka','los':'Kan','las':'Kan',
+  'ser':'Eran','estar':'Othar',
+  'soy':'Eran','eres':'Eran','es':'Eran','somos':'Eran','sois':'Eran','son':'Eran',
+  'estoy':'Othar','estás':'Othar','está':'Othar','estamos':'Othar','estáis':'Othar','están':'Othar'
+});
+const verbForms = new Map();
+const reverseVerbForms = new Map();
+function addVerbForm(spanish, drakthar){
+  const key=norm(spanish);
+  if(!(key in dict) && !verbForms.has(key)) verbForms.set(key,drakthar);
+}
+function addVerbParadigm(infinitive, root, type){
+  const stem=infinitive.slice(0,-2);
+  const present = type==='ar'
+    ? [stem+'o',stem+'as',stem+'a',stem+'amos',stem+'áis',stem+'an']
+    : type==='er'
+      ? [stem+'o',stem+'es',stem+'e',stem+'emos',stem+'éis',stem+'en']
+      : [stem+'o',stem+'es',stem+'e',stem+'imos',stem+'ís',stem+'en'];
+  const past = type==='ar'
+    ? [stem+'é',stem+'aste',stem+'ó',stem+'amos',stem+'asteis',stem+'aron']
+    : [stem+'í',stem+'iste',stem+'ió',stem+'imos',stem+'isteis',stem+'ieron'];
+  const futureEndings=['é','ás','á','emos','éis','án'];
+  const future=futureEndings.map(e=>infinitive+e);
+  present.forEach(f=>addVerbForm(f,root));
+  past.forEach(f=>addVerbForm(f,root+'ak'));
+  future.forEach(f=>addVerbForm(f,root+'ur'));
+  if(!reverseVerbForms.has(root+'ak')) reverseVerbForms.set(root+'ak',past[2]);
+  if(!reverseVerbForms.has(root+'ur')) reverseVerbForms.set(root+'ur',future[2]);
+}
+// Verbos regulares existentes en el diccionario. Los irregulares se excluyen
+// de la generación automática y se añaden con sus formas conocidas abajo.
+const irregularInfinitives=new Set(['ser','estar','ir','decir','ver','venir','tener','hacer','querer','saber','oír','oir','poder','jugar','dormir','entender','pensar']);
+for(const [infinitive,root] of Object.entries(dict)){
+  if(!/^[a-záéíóúüñ]+(?:ar|er|ir)$/i.test(infinitive) || infinitive.includes(' ')) continue;
+  if(irregularInfinitives.has(norm(infinitive))) continue;
+  const type=infinitive.endsWith('ar')?'ar':infinitive.endsWith('er')?'er':'ir';
+  addVerbParadigm(infinitive,root,type);
+}
+function addIrregular(root, present, past, future){
+  present.forEach(f=>addVerbForm(f,root));
+  past.forEach(f=>addVerbForm(f,root+'ak'));
+  future.forEach(f=>addVerbForm(f,root+'ur'));
+  if(past[2] && !reverseVerbForms.has(root+'ak')) reverseVerbForms.set(root+'ak',past[2]);
+  if(future[2] && !reverseVerbForms.has(root+'ur')) reverseVerbForms.set(root+'ur',future[2]);
+}
+// Ser y estar: se aplican las formas especiales sin confundir «esta» con «está».
+addIrregular('Eran',
+ ['soy','eres','es','somos','sois','son'],
+ ['fui','fuiste','fue','fuimos','fuisteis','fueron'],
+ ['seré','serás','será','seremos','seréis','serán']);
+addIrregular('Othar',
+ ['estoy','estás','está','estamos','estáis','están'],
+ ['estuve','estuviste','estuvo','estuvimos','estuvisteis','estuvieron'],
+ ['estaré','estarás','estará','estaremos','estaréis','estarán']);
+// Irregulares frecuentes. El verbo «ir» comparte «fui» con «ser»; esa forma
+// se deja asociada a «ser» para evitar resultados contradictorios.
+addIrregular('Zarth', ['voy','vas','va','vamos','vais','van'],
+ ['','fuiste','fue','fuimos','fuisteis','fueron'],
+ ['iré','irás','irá','iremos','iréis','irán']);
+addIrregular('Thalan', ['digo','dices','dice','decimos','decís','dicen'],
+ ['dije','dijiste','dijo','dijimos','dijisteis','dijeron'],
+ ['diré','dirás','dirá','diremos','diréis','dirán']);
+addIrregular('Varek', ['veo','ves','ve','vemos','veis','ven'],
+ ['vi','viste','vio','vimos','visteis','vieron'],
+ ['veré','verás','verá','veremos','veréis','verán']);
+addIrregular('Kador', ['vengo','vienes','viene','venimos','venís','vienen'],
+ ['vine','viniste','vino','vinimos','vinisteis','vinieron'],
+ ['vendré','vendrás','vendrá','vendremos','vendréis','vendrán']);
+addIrregular('Thur', ['tengo','tienes','tiene','tenemos','tenéis','tienen'],
+ ['tuve','tuviste','tuvo','tuvimos','tuvisteis','tuvieron'],
+ ['tendré','tendrás','tendrá','tendremos','tendréis','tendrán']);
+addIrregular('Darak', ['hago','haces','hace','hacemos','hacéis','hacen'],
+ ['hice','hiciste','hizo','hicimos','hicisteis','hicieron'],
+ ['haré','harás','hará','haremos','haréis','harán']);
+addIrregular('Mave', ['quiero','quieres','quiere','queremos','queréis','quieren'],
+ ['quise','quisiste','quiso','quisimos','quisisteis','quisieron'],
+ ['querré','querrás','querrá','querremos','querréis','querrán']);
+addIrregular('Veth', ['sé','sabes','sabe','sabemos','sabéis','saben'],
+ ['supe','supiste','supo','supimos','supisteis','supieron'],
+ ['sabré','sabrás','sabrá','sabremos','sabréis','sabrán']);
+addIrregular('Thorin', ['oigo','oyes','oye','oímos','oís','oyen'],
+ ['oí','oíste','oyó','oímos','oísteis','oyeron'],
+ ['oiré','oirás','oirá','oiremos','oiréis','oirán']);
+addIrregular('Morgh', ['puedo','puedes','puede','podemos','podéis','pueden'],
+ ['pude','pudiste','pudo','pudimos','pudisteis','pudieron'],
+ ['podré','podrás','podrá','podremos','podréis','podrán']);
+addIrregular('Kavor', ['juego','juegas','juega','jugamos','jugáis','juegan'],
+ ['jugué','jugaste','jugó','jugamos','jugasteis','jugaron'],
+ ['jugaré','jugarás','jugará','jugaremos','jugaréis','jugarán']);
+addIrregular('Murum', ['duermo','duermes','duerme','dormimos','dormís','duermen'],
+ ['dormí','dormiste','durmió','dormimos','dormisteis','durmieron'],
+ ['dormiré','dormirás','dormirá','dormiremos','dormiréis','dormirán']);
+addIrregular('Karem', ['pienso','piensas','piensa','pensamos','pensáis','piensan'],
+ ['pensé','pensaste','pensó','pensamos','pensasteis','pensaron'],
+ ['pensaré','pensarás','pensará','pensaremos','pensaréis','pensarán']);
 function translate(text,reverse=false){
  return tokenize(text).map(token=>{
   const m=token.match(/^([¿¡]?)([\p{L}]+(?:[-'][\p{L}]+)?)([?!.,;:]*)$/u);
   if(!m)return token;
-  const [,prefix,word,punc]=m; const key=norm(word);
+  const [,prefix,word,punc]=m;
+  const exact=word.toLocaleLowerCase('es');
+  const key=norm(word);
   let val;
-  if(reverse){val=Object.keys(dict).find(k=>norm(dict[k])===key); if(!val)return token; val=val;}
-  else {val=dict[key]; if(!val)return token;}
+  if(reverse){
+    if(reverseVerbForms.has(word)) val=reverseVerbForms.get(word);
+    else if(reverseVerbForms.has(key)) val=reverseVerbForms.get(key);
+    else if(key==='ka') val='el';
+    else if(key==='kan') val='los';
+    else if(key==='othar') val='estar';
+    else if(key==='eran') val='ser';
+    else if(key.endsWith('ak') || key.endsWith('ur')) {
+      const base=key.slice(0,-2);
+      val=Object.keys(dict).find(k=>norm(dict[k])===base);
+      if(!val) return token;
+    } else {
+      val=Object.keys(dict).find(k=>norm(dict[k])===key);
+      if(!val)return token;
+    }
+  } else {
+    val=dict[exact];
+    if(val===undefined) val=dict[key];
+    if(val===undefined) val=verbForms.get(key);
+    // Plural regular: sustantivo traducido + n, si no existe ya una entrada propia.
+    if(val===undefined && key.length>2 && key.endsWith('s')){
+      const singular=key.slice(0,-1);
+      const base=dict[exact.slice(0,-1)] ?? dict[singular];
+      if(base) val=base+'n';
+    }
+    if(val===undefined)return token;
+  }
   if(prefix==='¿'&&!reverse) val+='-ei';
   return prefix+val+punc;
  }).join(' ');
