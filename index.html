@@ -438,6 +438,9 @@ function addVerbParadigm(infinitive, root, type){
 // Verbos regulares existentes en el diccionario. Los irregulares se excluyen
 // de la generación automática y se añaden con sus formas conocidas abajo.
 const irregularInfinitives=new Set(['ser','estar','ir','decir','ver','venir','tener','hacer','querer','saber','oír','oir','poder','jugar','dormir','entender','pensar']);
+['andar','amanecer','apagar','aparecer','apretar','atacar','atardecer','aterrizar','buscar','caer','cerrar','comenzar','conducir','construir','crecer','creer','defender','desaparecer','deslizar','despertar'].forEach(v=>irregularInfinitives.add(norm(v)));
+['emerger','encender','encontrar','enviar','florecer','hervir','nacer','pagar','pegar','pellizcar','perder','perseguir','probar','proteger','recoger','seguir','sentir','sostener','temblar','tropezar','vaciar','verter','volar'].forEach(v=>irregularInfinitives.add(norm(v)));
+['destruir','elegir'].forEach(v=>irregularInfinitives.add(norm(v)));
 for(const [infinitive,root] of Object.entries(dict)){
   if(!/^[a-záéíóúüñ]+(?:ar|er|ir)$/i.test(infinitive) || infinitive.includes(' ')) continue;
   if(irregularInfinitives.has(norm(infinitive))) continue;
