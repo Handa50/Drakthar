@@ -27,7 +27,10 @@ self.addEventListener('activate', event => {
       caches.keys().then(keys =>
         Promise.all(
           keys
-            .filter(key => key.startsWith('drakthar-app-') && key !== CACHE_NAME)
+            .filter(key =>
+              key.startsWith('drakthar-app-') &&
+              key !== CACHE_NAME
+            )
             .map(key => caches.delete(key))
         )
       ),
@@ -43,17 +46,24 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     fetch(event.request)
       .then(response => {
-        if (response.ok && new URL(event.request.url).origin === self.location.origin) {
+        if (
+          response.ok &&
+          new URL(event.request.url).origin === self.location.origin
+        ) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+
+          caches.open(CACHE_NAME).then(cache =>
+            cache.put(event.request, copy)
+          );
         }
+
         return response;
       })
       .catch(() => caches.match(event.request))
   );
 });
 
-// NOTIFICACIONES
+// NOTIFICACIONES PUSH
 self.addEventListener('push', event => {
   let data = {};
 
@@ -65,25 +75,71 @@ self.addEventListener('push', event => {
     }
   }
 
+  const isCall = Boolean(data.callId);
+
+  const notificationOptions = {
+    body: data.body || 'Tienes una notificación nueva.',
+    icon: '/Drakthar/icon-192.png',
+
+    data: {
+      url: data.url || 'https://handa50.github.io/Drakthar/',
+      callId: data.callId || null
+    },
+
+    tag: isCall ? `drakthar-call-${data.callId}` : 'drakthar-message',
+    renotify: true
+  };
+
+  if (isCall) {
+    notificationOptions.actions = [
+      {
+        action: 'accept',
+        title: 'Aceptar'
+      },
+      {
+        action: 'reject',
+        title: 'Rechazar'
+      }
+    ];
+  }
+
   event.waitUntil(
     self.registration.showNotification(
       data.title || 'Academia Drakthar',
-      {
-        body: data.body || 'Tienes un mensaje nuevo.',
-        icon: '/Drakthar/icono.png',
-        data: {
-          url: data.url || 'https://handa50.github.io/Drakthar/'
-        }
-      }
+      notificationOptions
     )
   );
 });
 
+// CLIC EN LA NOTIFICACIÓN O EN SUS BOTONES
 self.addEventListener('notificationclick', event => {
   event.notification.close();
 
-  const url = event.notification.data?.url ||
+  const notificationData = event.notification.data || {};
+  const callId = notificationData.callId;
+
+  let url = notificationData.url ||
     'https://handa50.github.io/Drakthar/';
 
-  event.waitUntil(clients.openWindow(url));
+  if (callId && event.action === 'accept') {
+    url += `?acceptCall=${encodeURIComponent(callId)}`;
+  } else if (callId && event.action === 'reject') {
+    url += `?rejectCall=${encodeURIComponent(callId)}`;
+  }
+
+  event.waitUntil(
+    clients.matchAll({
+      type: 'window',
+      includeUncontrolled: true
+    }).then(windowClients => {
+      for (const client of windowClients) {
+        if ('focus' in client) {
+          client.navigate(url);
+          return client.focus();
+        }
+      }
+
+      return clients.openWindow(url);
+    })
+  );
 });
