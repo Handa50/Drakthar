@@ -2102,9 +2102,36 @@ async function sendChatMessage(){
   console.warn('No se pudo guardar el registro de llamada:', logError);
 }
       currentCallId = created.id;
+
+      // Avisar al dispositivo del destinatario mediante Web Push.
+      // Si no tiene las notificaciones activadas, la llamada sigue funcionando normalmente.
+      try {
+        const pushAccount = window.draktharPushAuth?.();
+        if (pushAccount?.userId === user.id && pushAccount?.token) {
+          const pushResponse = await fetch(
+            'https://drakthar-notificaciones.hugo-m1510.workers.dev/notify-call',
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': pushAccount.token
+              },
+              body: JSON.stringify({ userId: user.id, callId: created.id })
+            }
+          );
+          if (!pushResponse.ok) {
+            console.warn('No se pudo enviar la notificación de llamada:', pushResponse.status, await pushResponse.text());
+          }
+        }
+      } catch (pushError) {
+        console.warn('Falló la notificación push de llamada:', pushError);
+      }
+
       joinMiroTalk(currentCallId, type);
       callDirection = 'saliente';
       status.textContent = 'Esperando a que respondan...';
+      clearInterval(outgoingStatusTimer);
+      outgoingStatusTimer = setInterval(checkOutgoingCallStatus, 2000);
 
     } catch (error) {
       status.textContent = 'No se pudo llamar: ' + error.message;
@@ -2197,13 +2224,47 @@ joinMiroTalk(currentCallId, currentCallType, window.currentCallRoom);
     }
 
     closeCallFrame();
+    clearInterval(outgoingStatusTimer);
+    outgoingStatusTimer = null;
     currentCallId = null;
     callDirection = null;
     screen.style.display = 'none';
     accept.style.display = 'inline-block';
+    reject.textContent = 'Rechazar';
   });
 
   let mirotalkFrame = null;
+  let outgoingStatusTimer = null;
+  let checkingOutgoingStatus = false;
+
+  // El emisor también consulta el estado para enterarse si le rechazan
+  // la llamada o si el receptor la termina.
+  async function checkOutgoingCallStatus() {
+    if (checkingOutgoingStatus || !currentCallId || callDirection !== 'saliente') return;
+    checkingOutgoingStatus = true;
+    try {
+      const call = await window.DraktharCallBridge.api(
+        '/api/collections/llamadas/records/' + encodeURIComponent(currentCallId)
+      );
+      if (call.estado === 'rechazada' || call.estado === 'finalizada') {
+        const rejected = call.estado === 'rechazada';
+        closeCallFrame();
+        status.textContent = rejected ? 'La llamada ha sido rechazada.' : 'La llamada ha finalizado.';
+        title.textContent = rejected ? '📵 Llamada rechazada' : '📞 Llamada finalizada';
+        currentCallId = null;
+        callDirection = null;
+        clearInterval(outgoingStatusTimer);
+        outgoingStatusTimer = null;
+        accept.style.display = 'none';
+        reject.style.display = 'inline-block';
+        reject.textContent = 'Cerrar';
+      }
+    } catch (error) {
+      console.warn('No se pudo consultar el estado de la llamada:', error);
+    } finally {
+      checkingOutgoingStatus = false;
+    }
+  }
 
   function joinMiroTalk(callId, type, roomName) {
     const container = document.getElementById('jitsiContainer');
