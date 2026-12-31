@@ -2049,6 +2049,60 @@ async function sendChatMessage(){
   let currentCallId = null;
   let callDirection = null;
   let currentCallType = 'video';
+  // SISTEMA DE SONIDO DE LLAMADAS DRAKTHAR
+let callAudioContext = null;
+let ringtoneTimer = null;
+
+function stopCallSound() {
+  if (ringtoneTimer) {
+    clearInterval(ringtoneTimer);
+    ringtoneTimer = null;
+  }
+}
+
+function playCallTone() {
+  try {
+    if (!callAudioContext) {
+      callAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    if (callAudioContext.state === 'suspended') {
+      callAudioContext.resume();
+    }
+
+    const playNote = (frequency, delay, duration) => {
+      const oscillator = callAudioContext.createOscillator();
+      const gain = callAudioContext.createGain();
+
+      oscillator.type = 'sine';
+      oscillator.frequency.value = frequency;
+
+      gain.gain.setValueAtTime(0, callAudioContext.currentTime + delay);
+      gain.gain.linearRampToValueAtTime(0.12, callAudioContext.currentTime + delay + 0.04);
+      gain.gain.setValueAtTime(0.12, callAudioContext.currentTime + delay + duration - 0.05);
+      gain.gain.linearRampToValueAtTime(0, callAudioContext.currentTime + delay + duration);
+
+      oscillator.connect(gain);
+      gain.connect(callAudioContext.destination);
+
+      oscillator.start(callAudioContext.currentTime + delay);
+      oscillator.stop(callAudioContext.currentTime + delay + duration);
+    };
+
+    // Dos notas de tono telefónico
+    playNote(440, 0, 0.35);
+    playNote(480, 0.4, 0.35);
+
+  } catch (error) {
+    console.warn('No se pudo reproducir el tono:', error);
+  }
+}
+
+function startCallSound() {
+  stopCallSound();
+  playCallTone();
+  ringtoneTimer = setInterval(playCallTone, 2200);
+}
  
   async function startCall(type) {
     const bridge = window.DraktharCallBridge;
@@ -2071,6 +2125,7 @@ async function sendChatMessage(){
     screen.style.display = 'flex';
     title.textContent = type === 'voz' ? '📞 Llamada de voz' : '📹 Videollamada';
     status.textContent = 'Llamando...';
+    startCallSound();
 
     try {
       const created = await bridge.api(
@@ -2173,6 +2228,7 @@ async function sendChatMessage(){
         : (call.tipo === 'voz' ? '📞 Llamada de voz entrante' : '📹 Videollamada entrante');
 
       status.textContent = '¡Alguien te está llamando!';
+      startCallSound();
       accept.style.display = 'inline-block';
       reject.style.display = 'inline-block';
 
@@ -2186,6 +2242,7 @@ async function sendChatMessage(){
 
   accept.addEventListener('click', async () => {
     if (!currentCallId || callDirection !== 'entrante') return;
+    stopCallSound();
 
     try {
       await window.DraktharCallBridge.api(
@@ -2207,6 +2264,7 @@ joinMiroTalk(currentCallId, currentCallType, window.currentCallRoom);
   });
 
   reject.addEventListener('click', async () => {
+      stopCallSound();
     if (currentCallId) {
       try {
         const newState = callDirection === 'entrante'
@@ -2248,7 +2306,12 @@ joinMiroTalk(currentCallId, currentCallType, window.currentCallRoom);
       const call = await window.DraktharCallBridge.api(
         '/api/collections/llamadas/records/' + encodeURIComponent(currentCallId)
       );
+    if (call.estado === 'aceptada') {
+  stopCallSound();
+  status.textContent = '¡Llamada conectada!';
+}
       if (call.estado === 'rechazada' || call.estado === 'finalizada') {
+        stopCallSound();
         const rejected = call.estado === 'rechazada';
         closeCallFrame();
         status.textContent = rejected ? 'La llamada ha sido rechazada.' : 'La llamada ha finalizado.';
