@@ -1289,6 +1289,8 @@ renderConversations();
   if(typeof renderDiplomas==='function')renderDiplomas();
   if(typeof renderBadges==='function')renderBadges();
   renderProfile();
+  // Avisar al módulo de llamadas cuando la sesión ya está lista.
+  window.dispatchEvent(new Event('drakthar-auth-ready'));
   renderFriends();
   renderChatFriends();
   showMessage('Sesión iniciada. Tu progreso se sincroniza con tu cuenta.');
@@ -2311,6 +2313,87 @@ joinMiroTalk(currentCallId, currentCallType, window.currentCallRoom);
     container.innerHTML = '';
     container.style.display = 'none';
   }
+
+  // Procesa los botones de las notificaciones push tras iniciar sesión.
+  let processingPushCallAction = false;
+  async function processPushCallAction() {
+    if (processingPushCallAction) return;
+    const params = new URLSearchParams(window.location.search);
+    const acceptId = params.get('acceptCall');
+    const rejectId = params.get('rejectCall');
+    const action = acceptId ? 'accept' : (rejectId ? 'reject' : null);
+    const callId = acceptId || rejectId;
+    if (!action || !callId) return;
+
+    const bridge = window.DraktharCallBridge;
+    const user = bridge?.getUser();
+    if (!bridge || !user) return;
+
+    processingPushCallAction = true;
+    try {
+      // Retirar los parámetros para evitar repetir la acción al recargar.
+      params.delete('acceptCall');
+      params.delete('rejectCall');
+      const cleanUrl = window.location.pathname +
+        (params.toString() ? '?' + params.toString() : '') +
+        window.location.hash;
+      history.replaceState({}, '', cleanUrl);
+
+      const call = await bridge.api(
+        '/api/collections/llamadas/records/' + encodeURIComponent(callId)
+      );
+
+      // Solo el destinatario de una llamada que sigue sonando puede actuar.
+      if (call.receptor !== user.id || call.estado !== 'llamando') {
+        status.textContent = 'Esta llamada ya no está disponible.';
+        screen.style.display = 'flex';
+        return;
+      }
+
+      if (action === 'reject') {
+        await bridge.api(
+          '/api/collections/llamadas/records/' + encodeURIComponent(callId),
+          { method: 'PATCH', body: JSON.stringify({ estado: 'rechazada' }) }
+        );
+        title.textContent = '📵 Llamada rechazada';
+        status.textContent = 'Has rechazado la llamada.';
+        screen.style.display = 'flex';
+        accept.style.display = 'none';
+        reject.style.display = 'inline-block';
+        reject.textContent = 'Cerrar';
+        currentCallId = null;
+        callDirection = null;
+        return;
+      }
+
+      currentCallId = call.id;
+      currentCallType = call.tipo;
+      callDirection = 'entrante';
+      window.currentCallRoom = call.oferta?.sala || ('Drakthar-' + call.id);
+      screen.style.display = 'flex';
+      title.textContent = call.tipo === 'voz'
+        ? '📞 Llamada de voz entrante'
+        : '📹 Videollamada entrante';
+      status.textContent = 'Aceptando llamada…';
+      accept.style.display = 'inline-block';
+      reject.style.display = 'inline-block';
+      // Reutilizar el mismo manejador que el botón Aceptar de la pantalla.
+      accept.click();
+    } catch (error) {
+      console.error('No se pudo procesar la acción de la notificación:', error);
+      status.textContent = 'No se pudo gestionar la llamada: ' + error.message;
+      screen.style.display = 'flex';
+    } finally {
+      processingPushCallAction = false;
+    }
+  }
+
+  window.addEventListener('drakthar-auth-ready', processPushCallAction);
+  // También cubre el caso en que la sesión ya estaba restaurada antes del listener.
+  if (window.DraktharCallBridge?.getUser()) {
+    setTimeout(processPushCallAction, 0);
+  }
+
   setInterval(checkIncomingCalls, 3000);
   checkIncomingCalls();
 })();
