@@ -2052,6 +2052,20 @@ async function sendChatMessage(){
   // SISTEMA DE SONIDO DE LLAMADAS DRAKTHAR
 let callAudioContext = null;
 let ringtoneTimer = null;
+    // DESBLOQUEAR AUDIO AL INTERACTUAR CON DRAKTHAR
+document.addEventListener('click', async () => {
+  try {
+    if (!callAudioContext) {
+      callAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    if (callAudioContext.state === 'suspended') {
+      await callAudioContext.resume();
+    }
+  } catch (error) {
+    console.warn('Error desbloqueando audio:', error);
+  }
+});
 
 function stopCallSound() {
   if (ringtoneTimer) {
