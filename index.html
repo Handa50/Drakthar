@@ -2242,7 +2242,11 @@ function startCallSound() {
         : (call.tipo === 'voz' ? '📞 Llamada de voz entrante' : '📹 Videollamada entrante');
 
       status.textContent = '¡Alguien te está llamando!';
-      startCallSound();
+      if (window.AndroidRingtone) {
+    window.AndroidRingtone.start();
+} else {
+    startCallSound();
+}
       accept.style.display = 'inline-block';
       reject.style.display = 'inline-block';
 
@@ -2256,7 +2260,11 @@ function startCallSound() {
 
   accept.addEventListener('click', async () => {
     if (!currentCallId || callDirection !== 'entrante') return;
+    if (window.AndroidRingtone) {
+    window.AndroidRingtone.stop();
+} else {
     stopCallSound();
+}
 
     try {
       await window.DraktharCallBridge.api(
@@ -2278,7 +2286,11 @@ joinMiroTalk(currentCallId, currentCallType, window.currentCallRoom);
   });
 
   reject.addEventListener('click', async () => {
-      stopCallSound();
+      if (window.AndroidRingtone) {
+    window.AndroidRingtone.stop();
+} else {
+    stopCallSound();
+}
     if (currentCallId) {
       try {
         const newState = callDirection === 'entrante'
@@ -2321,11 +2333,12 @@ joinMiroTalk(currentCallId, currentCallType, window.currentCallRoom);
         '/api/collections/llamadas/records/' + encodeURIComponent(currentCallId)
       );
     if (call.estado === 'aceptada') {
-  stopCallSound();
+    stopCallSound();
   status.textContent = '¡Llamada conectada!';
 }
       if (call.estado === 'rechazada' || call.estado === 'finalizada') {
-        stopCallSound();
+    stopCallSound();
+}
         const rejected = call.estado === 'rechazada';
         closeCallFrame();
         status.textContent = rejected ? 'La llamada ha sido rechazada.' : 'La llamada ha finalizado.';
