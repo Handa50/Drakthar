@@ -1336,6 +1336,11 @@ renderConversations();
  let activeChatName='';
  let activeGroupId='';
  let chatItemsCache=[];
+ window.DraktharCallBridge = {
+  getUser: () => authUser,
+  getChatUser: () => activeChatUserId,
+  api: api
+};
  const chatBox=document.getElementById('chatMessages');
  const chatArea=document.getElementById('chatArea');
  function showActiveChat(){const empty=document.getElementById('chatEmpty');const active=document.getElementById('chatActive');if(empty)empty.hidden=true;if(active){active.hidden=false;active.style.display='flex';}}
