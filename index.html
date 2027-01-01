@@ -1046,9 +1046,17 @@ renderConversations();
   return data;
  };
  window.DraktharCallBridge = {
-  getUser: () => authUser,
-  getChatUser: () => activeChatUserId,
-  api
+  getUser: () => {
+    return typeof authUser !== 'undefined' ? authUser : null;
+  },
+
+  getChatUser: () => {
+    return typeof activeChatUserId !== 'undefined'
+      ? activeChatUserId
+      : null;
+  },
+
+  api: (...args) => api(...args)
 };
      
  let notificationTimer=null;
