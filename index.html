@@ -2082,11 +2082,34 @@ document.addEventListener('click', async () => {
   }
 });
 
+// TONO DE LLAMADA: el archivo tono-llamada.mp3 va junto a index.html
+const ringtone = new Audio('tono-llamada.mp3');
+ringtone.loop = true;
+ringtone.preload = 'auto';
+let wantsRing = false;
+
+// El primer toque en la página desbloquea el audio en algunos móviles
+document.addEventListener('click', () => {
+  if (!ringtone.paused) return;
+  ringtone.muted = true;
+  ringtone.play().then(() => {
+    if (!wantsRing) {
+      ringtone.pause();
+      ringtone.currentTime = 0;
+    }
+    ringtone.muted = false;
+  }).catch(() => { ringtone.muted = false; });
+}, { once: true });
+
 function stopCallSound() {
+  wantsRing = false;
+  ringtone.pause();
+  ringtone.currentTime = 0;
   if (ringtoneTimer) {
     clearInterval(ringtoneTimer);
     ringtoneTimer = null;
   }
+  window.AndroidRingtone?.stop();
 }
 
 function playCallTone() {
@@ -2129,16 +2152,21 @@ function playCallTone() {
 
 function startCallSound() {
   stopCallSound();
-
-  if (window.AndroidRingtone) {
-    window.AndroidRingtone.start();
-    return;
-  }
-
-  playCallTone();
-  ringtoneTimer = setInterval(playCallTone, 2200);
+  wantsRing = true;
+  ringtone.muted = false;
+  ringtone.play().catch(error => {
+    // Si el MP3 no puede sonar, se usa el tono de antes
+    if (!wantsRing || error.name === 'AbortError') return;
+    console.warn('No se pudo reproducir el MP3:', error);
+    if (window.AndroidRingtone) {
+      window.AndroidRingtone.start();
+    } else {
+      playCallTone();
+      ringtoneTimer = setInterval(playCallTone, 2200);
+    }
+  });
 }
- 
+
   async function startCall(type) {
     const bridge = window.DraktharCallBridge;
 
@@ -2226,14 +2254,38 @@ function startCallSound() {
       outgoingStatusTimer = setInterval(checkOutgoingCallStatus, 2000);
 
     } catch (error) {
+      stopCallSound();
       status.textContent = 'No se pudo llamar: ' + error.message;
+    }
+  }
+
+  // Si quien llama cuelga, dejar de sonar
+  async function checkIncomingStatus() {
+    const id = currentCallId;
+    try {
+      const call = await window.DraktharCallBridge.api(
+        '/api/collections/llamadas/records/' + encodeURIComponent(id)
+      );
+      if (currentCallId !== id || call.estado === 'llamando') return;
+      stopCallSound();
+      if (call.estado === 'aceptada') return;
+      closeCallFrame();
+      screen.style.display = 'none';
+      currentCallId = null;
+      callDirection = null;
+    } catch (error) {
+      console.warn('No se pudo consultar la llamada:', error);
     }
   }
 
   async function checkIncomingCalls() {
     const bridge = window.DraktharCallBridge;
 
-    if (!bridge || currentCallId) return;
+    if (!bridge) return;
+    if (currentCallId) {
+      if (callDirection === 'entrante') await checkIncomingStatus();
+      return;
+    }
 
     const user = bridge.getUser();
     if (!user) return;
@@ -2263,11 +2315,7 @@ function startCallSound() {
         : (call.tipo === 'voz' ? '📞 Llamada de voz entrante' : '📹 Videollamada entrante');
 
       status.textContent = '¡Alguien te está llamando!';
-      if (window.AndroidRingtone) {
-    window.AndroidRingtone.start();
-} else {
-    startCallSound();
-}
+      startCallSound();
       accept.style.display = 'inline-block';
       reject.style.display = 'inline-block';
 
@@ -2286,11 +2334,7 @@ console.log('FUNCIÓN:', typeof startCall);
 
   accept.addEventListener('click', async () => {
     if (!currentCallId || callDirection !== 'entrante') return;
-    if (window.AndroidRingtone) {
-    window.AndroidRingtone.stop();
-} else {
     stopCallSound();
-}
 
     try {
       await window.DraktharCallBridge.api(
@@ -2312,11 +2356,7 @@ joinMiroTalk(currentCallId, currentCallType, window.currentCallRoom);
   });
 
   reject.addEventListener('click', async () => {
-      if (window.AndroidRingtone) {
-    window.AndroidRingtone.stop();
-} else {
-    stopCallSound();
-}
+      stopCallSound();
     if (currentCallId) {
       try {
         const newState = callDirection === 'entrante'
@@ -2466,6 +2506,7 @@ joinMiroTalk(currentCallId, currentCallType, window.currentCallRoom);
       }
 
       if (action === 'reject') {
+        stopCallSound();
         await bridge.api(
           '/api/collections/llamadas/records/' + encodeURIComponent(callId),
           { method: 'PATCH', body: JSON.stringify({ estado: 'rechazada' }) }
