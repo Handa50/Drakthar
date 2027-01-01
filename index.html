@@ -2275,6 +2275,10 @@ function startCallSound() {
     }
   }
 
+  
+  console.log('BOTÓN VOZ:', voice);
+console.log('BOTÓN VÍDEO:', video);
+console.log('FUNCIÓN:', typeof startCall);
   voice.addEventListener('click', () => startCall('voz'));
   video.addEventListener('click', () => startCall('video'));
 
