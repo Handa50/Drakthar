@@ -2114,6 +2114,12 @@ function playCallTone() {
 
 function startCallSound() {
   stopCallSound();
+
+  if (window.AndroidRingtone) {
+    window.AndroidRingtone.start();
+    return;
+  }
+
   playCallTone();
   ringtoneTimer = setInterval(playCallTone, 2200);
 }
