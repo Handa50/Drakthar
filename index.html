@@ -1973,6 +1973,51 @@ async function sendChatMessage(){
       return;
     }
 
+    // SISTEMA ANDROID APK: FIREBASE FCM
+    if (window.DraktharFirebase) {
+
+      let fcmToken = "";
+
+      for (let i = 0; i < 15 && !fcmToken; i++) {
+        fcmToken = window.DraktharFirebase.getFcmToken();
+
+        if (!fcmToken) {
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+      }
+
+      if (!fcmToken) {
+        throw new Error("Firebase todavía no ha generado el token. Reinicia la aplicación.");
+      }
+
+      const respuesta = await fetch(
+        "https://drakthar-notificaciones.hugo-m1510.workers.dev/subscribe-fcm",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + cuenta.token
+          },
+          body: JSON.stringify({
+            userId: cuenta.userId,
+            fcmToken: fcmToken
+          })
+        }
+      );
+
+      if (!respuesta.ok) {
+        throw new Error("Error registrando Firebase: HTTP " + respuesta.status);
+      }
+
+      alert("¡Notificaciones de Android activadas correctamente!");
+      return;
+    }
+
+    // SISTEMA WEB: WEB PUSH
+    if (!("Notification" in window)) {
+      throw new Error("Este navegador no admite notificaciones.");
+    }
+
     const permiso = await Notification.requestPermission();
 
     if (permiso !== "granted") {
@@ -2030,7 +2075,8 @@ async function sendChatMessage(){
     alert("No se pudieron activar las notificaciones: " + error.message);
   }
 }
-  window.activarNotificaciones = activarNotificaciones;
+
+window.activarNotificaciones = activarNotificaciones;
 </script>
 <style>
 #callScreen {
