@@ -1273,7 +1273,49 @@ renderConversations();
   authToken=token;authUser=record;activeStudentName=name;progressRecordId=null;
   localStorage.setItem('draktharAuth',JSON.stringify({token,name}));
   window.draktharPushAuth = () => ({userId: authUser?.id, token: authToken});
-  SAVE_KEY=localSaveKey(name);
+
+// REGISTRAR TOKEN FIREBASE EN DRAKTHAR
+try {
+  if (window.DraktharFirebase) {
+    let fcmToken = '';
+
+    for (let i = 0; i < 10 && !fcmToken; i++) {
+      fcmToken = window.DraktharFirebase.getFcmToken();
+      if (!fcmToken) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+    }
+
+    if (fcmToken) {
+      const response = await fetch(
+        'https://drakthar-notificaciones.hugo-m1510.workers.dev/subscribe-fcm',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + authToken
+          },
+          body: JSON.stringify({
+            userId: authUser.id,
+            fcmToken: fcmToken
+          })
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('Error registrando FCM: HTTP ' + response.status);
+      }
+
+      console.log('🔥 Token FCM registrado correctamente');
+    } else {
+      console.warn('Todavía no hay token FCM disponible');
+    }
+  }
+} catch (error) {
+  console.error('Error registrando Firebase:', error);
+}
+
+SAVE_KEY=localSaveKey(name);
   await ensurePublicProfile();
   try{const ownProfile=await profileFor(record.id);window.profileAvatarUrl=profilePhotoUrl(ownProfile);}catch{window.profileAvatarUrl='';}
   startPresence();
